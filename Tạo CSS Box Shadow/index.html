@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/tao-css-box-shadow.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo CSS Box Shadow - Tạo bóng đổ cho khối HTML</title>
+<meta name="description" content="Tạo hiệu ứng bóng đổ đẹp mắt cho khối HTML với công cụ CSS Box Shadow trực tuyến, dễ dàng tùy chỉnh các tham số và xuất mã CSS chuẩn.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Tạo CSS Box Shadow</h2>
+
+  <section class="mb-6">
+    <label for="h-offset" class="block font-semibold mb-1">Độ lệch ngang (px)</label>
+    <input type="number" id="h-offset" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60" value="5" min="-100" max="100" />
+
+    <label for="v-offset" class="block font-semibold mb-1 mt-4">Độ lệch dọc (px)</label>
+    <input type="number" id="v-offset" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60" value="5" min="-100" max="100" />
+
+    <label for="blur-radius" class="block font-semibold mb-1 mt-4">Bán kính mờ (px)</label>
+    <input type="number" id="blur-radius" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60" value="10" min="0" max="200" />
+
+    <label for="spread-radius" class="block font-semibold mb-1 mt-4">Bán kính lan rộng (px)</label>
+    <input type="number" id="spread-radius" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60" value="0" min="-50" max="50" />
+
+    <label for="shadow-color" class="block font-semibold mb-1 mt-4">Màu bóng đổ</label>
+    <input type="color" id="shadow-color" class="w-20 h-10 rounded-lg p-0 border border-neutral" value="#000000" />
+  </section>
+
+  <section class="mb-6">
+    <label>
+      <input type="checkbox" id="inset-shadow" />
+      <span class="ml-2 font-semibold">Bóng đổ inset (bên trong)</span>
+    </label>
+  </section>
+
+  <section>
+    <h3 class="font-semibold mb-3">Xem trước bóng đổ</h3>
+    <div id="box-preview" class="w-full h-40 rounded-xl border border-neutral bg-primary-soft shadow-md flex items-center justify-center text-lg font-semibold text-primary-ink select-none" style="box-shadow: 5px 5px 10px 0px #000000;">
+      Hộp xem trước
+    </div>
+  </section>
+
+  <section class="mt-6">
+    <h3 class="font-semibold mb-2">Mã CSS Box Shadow</h3>
+    <pre id="css-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:100px;">box-shadow: 5px 5px 10px 0px #000000;</pre>
+    <button type="button" id="btn-copy" class="mt-4 min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép mã CSS box shadow">Sao chép CSS</button>
+  </section>
+</main>
+
+<script>
+  const hOffsetInput = document.getElementById('h-offset');
+  const vOffsetInput = document.getElementById('v-offset');
+  const blurRadiusInput = document.getElementById('blur-radius');
+  const spreadRadiusInput = document.getElementById('spread-radius');
+  const shadowColorInput = document.getElementById('shadow-color');
+  const insetShadowCheckbox = document.getElementById('inset-shadow');
+
+  const boxPreview = document.getElementById('box-preview');
+  const cssOutput = document.getElementById('css-output');
+  const btnCopy = document.getElementById('btn-copy');
+
+  function updateBoxShadow() {
+    const hOffset = hOffsetInput.value.trim() || 0;
+    const vOffset = vOffsetInput.value.trim() || 0;
+    const blurRadius = blurRadiusInput.value.trim() || 0;
+    const spreadRadius = spreadRadiusInput.value.trim() || 0;
+    const color = shadowColorInput.value;
+    const inset = insetShadowCheckbox.checked ? ' inset' : '';
+
+    const boxShadowValue = `${hOffset}px ${vOffset}px ${blurRadius}px ${spreadRadius}px ${color}${inset}`;
+    boxPreview.style.boxShadow = boxShadowValue;
+    cssOutput.textContent = `box-shadow: ${boxShadowValue};`;
+  }
+
+  [hOffsetInput, vOffsetInput, blurRadiusInput, spreadRadiusInput, shadowColorInput, insetShadowCheckbox].forEach(element => {
+    element.addEventListener('input', updateBoxShadow);
+  });
+
+  btnCopy.addEventListener('click', async () => {
+    const text = cssOutput.textContent.trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Đã sao chép mã CSS box shadow vào clipboard.');
+    } catch {
+      alert('Không thể sao chép, vui lòng sao chép thủ công.');
+    }
+  });
+
+  window.addEventListener('load', updateBoxShadow);
+</script>
+</body>
+</html>

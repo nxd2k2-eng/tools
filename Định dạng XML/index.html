@@ -1,0 +1,405 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/dinh-dang-xml.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Định dạng XML online — Format, kiểm tra cú pháp XML</title>
+<meta name="description" content="Định dạng XML và kiểm tra cú pháp XML trực tiếp trên trình duyệt. Thụt lề đẹp, thu gọn 1 dòng, báo lỗi thẻ rõ ràng và sao chép nhanh.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- THANH TUỲ CHỌN ĐỊNH DẠNG XML -->
+    <section aria-labelledby="heading-xml-options" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-xml-options" class="text-base font-bold text-ink">Tuỳ chỉnh định dạng XML</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+            Dùng XML mẫu
+          </button>
+          <button id="clearBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá nội dung
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label for="indentStyle" class="mb-1 block text-xs font-medium text-ink">Thụt lề (indent)</label>
+          <select id="indentStyle" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <option value="2">2 khoảng trắng</option>
+            <option value="4">4 khoảng trắng</option>
+            <option value="tab">Tab</option>
+          </select>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="minifyMode" type="checkbox" class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Thu gọn thành 1 dòng (minify)
+          </label>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="keepDecl" type="checkbox" checked class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Giữ dòng khai báo <?xml ...?>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- THÔNG BÁO TRẠNG THÁI CÚ PHÁP XML -->
+    <div id="syntaxBox" role="status" aria-live="polite" class="rounded-xl bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink">
+      XML hợp lệ · Thẻ gốc: <sitemap>
+    </div>
+
+    <!-- KHU VỰC NHẬP & KẾT QUẢ XML -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- XML GỐC -->
+      <section aria-labelledby="heading-xml-input" class="space-y-2.5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="heading-xml-input" class="text-base font-bold text-ink">XML gốc</h2>
+          <span id="inputStats" class="text-xs text-slate-500">0 dòng</span>
+        </div>
+        <label for="xmlInput" class="sr-only">Nhập hoặc dán mã XML</label>
+        <textarea id="xmlInput" rows="15" placeholder="Dán hoặc gõ nội dung XML cần định dạng và kiểm tra cú pháp..." class="w-full rounded-xl border border-neutral bg-white p-3.5 font-mono text-xs leading-relaxed text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 sm:text-sm"></textarea>
+      </section>
+
+      <!-- XML ĐÃ ĐỊNH DẠNG -->
+      <section aria-labelledby="heading-xml-output" class="space-y-2.5 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-xml-output" class="text-base font-bold text-ink">XML đã định dạng</h2>
+          <div class="flex items-center gap-2">
+            <button id="copyBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-xs font-bold text-ink hover:bg-primary-hover">
+              Sao chép XML
+            </button>
+            <button id="downloadBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-xs font-semibold text-ink hover:border-primary">
+              Tải .xml
+            </button>
+          </div>
+        </div>
+        <label for="xmlOutput" class="sr-only">Kết quả XML đã định dạng</label>
+        <textarea id="xmlOutput" rows="15" readonly aria-live="polite" class="w-full rounded-xl border border-neutral bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-ink outline-none sm:text-sm"></textarea>
+      </section>
+    </div>
+
+    <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-medium text-slate-700"></div>
+
+    <!-- THỐNG KÊ NHANH -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Trạng thái cú pháp</div>
+        <div id="statValid" class="mt-1 text-base font-bold text-ink">Hợp lệ</div>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Số dòng kết quả</div>
+        <div id="statLines" class="mt-1 text-base font-bold text-ink">0 dòng</div>
+      </div>
+      <div class="rounded-xl bg-primary-soft p-4">
+        <div class="text-xs text-primary-ink">Số thẻ phần tử</div>
+        <div id="statTags" class="mt-1 text-base font-bold text-primary-ink">0 thẻ</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ ĐỊNH DẠNG & KIỂM TRA CÚ PHÁP XML ---
+  const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://goldenbeeltd.vn/</loc><lastmod>2026-12-01</lastmod><priority>1.0</priority></url><url><loc>https://goldenbeeltd.vn/phan-mem-theo-yeu-cau/</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url></urlset>`;
+
+  const els = {
+    sampleBtn: document.getElementById('sampleBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    indentStyle: document.getElementById('indentStyle'),
+    minifyMode: document.getElementById('minifyMode'),
+    keepDecl: document.getElementById('keepDecl'),
+    syntaxBox: document.getElementById('syntaxBox'),
+    inputStats: document.getElementById('inputStats'),
+    xmlInput: document.getElementById('xmlInput'),
+    xmlOutput: document.getElementById('xmlOutput'),
+    copyBtn: document.getElementById('copyBtn'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    statusBox: document.getElementById('statusBox'),
+    statValid: document.getElementById('statValid'),
+    statLines: document.getElementById('statLines'),
+    statTags: document.getElementById('statTags')
+  };
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function setSyntaxAlert(isValid, message) {
+    els.syntaxBox.textContent = message;
+    if (isValid) {
+      els.syntaxBox.className = 'rounded-xl bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink';
+      els.statValid.textContent = 'Hợp lệ';
+      els.statValid.className = 'mt-1 text-base font-bold text-ink';
+    } else {
+      els.syntaxBox.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800';
+      els.statValid.textContent = 'Lỗi cú pháp';
+      els.statValid.className = 'mt-1 text-base font-bold text-red-700';
+    }
+  }
+
+  function getIndentUnit() {
+    const v = els.indentStyle.value;
+    if (v === 'tab') return '\t';
+    const n = parseInt(v, 10) || 2;
+    return ' '.repeat(n);
+  }
+
+  // Kiểm tra cú pháp XML bằng DOMParser
+  function validateXml(xmlStr) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlStr, 'application/xml');
+    const errNode = doc.querySelector('parsererror');
+    if (errNode) {
+      const rawErr = (errNode.textContent || 'Cấu trúc thẻ XML không hợp lệ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return { valid: false, message: `Lỗi cú pháp XML: ${rawErr}`, rootTag: '' };
+    }
+    const rootTag = doc.documentElement ? doc.documentElement.tagName : '';
+    if (!rootTag) {
+      return { valid: false, message: 'Lỗi cú pháp XML: Thiếu phần tử gốc.', rootTag: '' };
+    }
+    return { valid: true, message: `XML hợp lệ · Thẻ gốc: <${rootTag}>`, rootTag };
+  }
+
+  // Tách chuỗi XML thành các token nút (declaration, comment, cdata, open/close/self-closing tag, text)
+  function tokenizeXml(xmlStr) {
+    const tokens = [];
+    let i = 0;
+    const len = xmlStr.length;
+
+    while (i < len) {
+      if (xmlStr[i] === '<') {
+        if (xmlStr.startsWith('<!--', i)) {
+          const endIdx = xmlStr.indexOf('-->', i + 4);
+          if (endIdx === -1) {
+            tokens.push({ type: 'comment', value: xmlStr.slice(i) });
+            break;
+          }
+          tokens.push({ type: 'comment', value: xmlStr.slice(i, endIdx + 3) });
+          i = endIdx + 3;
+          continue;
+        }
+        if (xmlStr.startsWith('<![CDATA[', i)) {
+          const endIdx = xmlStr.indexOf(']]>', i + 9);
+          if (endIdx === -1) {
+            tokens.push({ type: 'cdata', value: xmlStr.slice(i) });
+            break;
+          }
+          tokens.push({ type: 'cdata', value: xmlStr.slice(i, endIdx + 3) });
+          i = endIdx + 3;
+          continue;
+        }
+        if (xmlStr.startsWith('<?', i)) {
+          const endIdx = xmlStr.indexOf('?>', i + 2);
+          if (endIdx === -1) {
+            tokens.push({ type: 'decl', value: xmlStr.slice(i) });
+            break;
+          }
+          tokens.push({ type: 'decl', value: xmlStr.slice(i, endIdx + 2) });
+          i = endIdx + 2;
+          continue;
+        }
+
+        const closeIdx = xmlStr.indexOf('>', i + 1);
+        if (closeIdx === -1) {
+          tokens.push({ type: 'text', value: xmlStr.slice(i) });
+          break;
+        }
+        const tagRaw = xmlStr.slice(i, closeIdx + 1);
+        if (/^<\//.test(tagRaw)) {
+          tokens.push({ type: 'close', value: tagRaw });
+        } else if (/\/>$/.test(tagRaw.trim())) {
+          tokens.push({ type: 'self', value: tagRaw });
+        } else {
+          tokens.push({ type: 'open', value: tagRaw });
+        }
+        i = closeIdx + 1;
+      } else {
+        const nextLt = xmlStr.indexOf('<', i);
+        const textVal = nextLt === -1 ? xmlStr.slice(i) : xmlStr.slice(i, nextLt);
+        tokens.push({ type: 'text', value: textVal });
+        i = nextLt === -1 ? len : nextLt;
+      }
+    }
+
+    return tokens;
+  }
+
+  function formatXml(rawXml) {
+    const trimmed = (rawXml || '').trim();
+    if (!trimmed) {
+      return { output: '', tagCount: 0 };
+    }
+
+    const tokens = tokenizeXml(trimmed);
+    let tagCount = 0;
+    for (const t of tokens) {
+      if (t.type === 'open' || t.type === 'self') tagCount++;
+    }
+
+    if (els.minifyMode.checked) {
+      const pieces = [];
+      for (const t of tokens) {
+        if (t.type === 'decl' && !els.keepDecl.checked) continue;
+        if (t.type === 'text') {
+          const compactText = t.value.replace(/\s+/g, ' ').trim();
+          if (compactText) pieces.push(compactText);
+        } else {
+          pieces.push(t.value.trim());
+        }
+      }
+      return { output: pieces.join(''), tagCount };
+    }
+
+    const unit = getIndentUnit();
+    let indent = 0;
+    const lines = [];
+
+    for (let idx = 0; idx < tokens.length; idx++) {
+      const tok = tokens[idx];
+      if (tok.type === 'decl' && !els.keepDecl.checked) continue;
+
+      if (tok.type === 'decl' || tok.type === 'comment' || tok.type === 'cdata') {
+        lines.push(`${unit.repeat(indent)}${tok.value.trim()}`);
+      } else if (tok.type === 'open') {
+        const openTag = tok.value.trim();
+        const nextTok = tokens[idx + 1];
+        const nextNextTok = tokens[idx + 2];
+
+        // Nếu mở thẻ -> nội dung chữ ngắn -> đóng thẻ ngay trên 1 dòng
+        if (
+          nextTok &&
+          nextTok.type === 'text' &&
+          nextNextTok &&
+          nextNextTok.type === 'close' &&
+          !nextTok.value.includes('\n')
+        ) {
+          const innerText = nextTok.value.trim();
+          lines.push(`${unit.repeat(indent)}${openTag}${innerText}${nextNextTok.value.trim()}`);
+          idx += 2;
+        } else {
+          lines.push(`${unit.repeat(indent)}${openTag}`);
+          indent++;
+        }
+      } else if (tok.type === 'self') {
+        lines.push(`${unit.repeat(indent)}${tok.value.trim()}`);
+      } else if (tok.type === 'close') {
+        indent = Math.max(0, indent - 1);
+        lines.push(`${unit.repeat(indent)}${tok.value.trim()}`);
+      } else if (tok.type === 'text') {
+        const cleanText = tok.value.trim();
+        if (cleanText) {
+          lines.push(`${unit.repeat(indent)}${cleanText}`);
+        }
+      }
+    }
+
+    return { output: lines.join('\n'), tagCount };
+  }
+
+  function renderAll() {
+    const raw = els.xmlInput.value || '';
+    const inLines = raw ? raw.split(/\r?\n/).length : 0;
+    els.inputStats.textContent = `${inLines.toLocaleString('vi-VN')} dòng`;
+
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      els.xmlOutput.value = '';
+      els.statLines.textContent = '0 dòng';
+      els.statTags.textContent = '0 thẻ';
+      setSyntaxAlert(true, 'Chưa có nội dung XML · Hãy dán XML hoặc bấm Dùng XML mẫu.');
+      return;
+    }
+
+    const check = validateXml(trimmed);
+    setSyntaxAlert(check.valid, check.message);
+
+    const { output, tagCount } = formatXml(trimmed);
+    els.xmlOutput.value = output;
+    const outLines = output ? output.split(/\r?\n/).length : 0;
+    els.statLines.textContent = `${outLines.toLocaleString('vi-VN')} dòng`;
+    els.statTags.textContent = `${tagCount.toLocaleString('vi-VN')} thẻ`;
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  [els.xmlInput, els.indentStyle, els.minifyMode, els.keepDecl].forEach((el) => {
+    el.addEventListener('input', renderAll);
+    el.addEventListener('change', renderAll);
+  });
+
+  els.sampleBtn.addEventListener('click', () => {
+    els.xmlInput.value = SAMPLE_XML;
+    els.minifyMode.checked = false;
+    els.keepDecl.checked = true;
+    renderAll();
+    showStatus('Đã nạp nội dung XML mẫu (sitemap).');
+  });
+
+  els.clearBtn.addEventListener('click', () => {
+    els.xmlInput.value = '';
+    renderAll();
+    showStatus('Đã xoá nội dung XML.');
+  });
+
+  els.copyBtn.addEventListener('click', async () => {
+    const val = els.xmlOutput.value;
+    if (!val) {
+      showStatus('Chưa có nội dung XML để sao chép.');
+      return;
+    }
+    const ok = await gbCopy(val);
+    showStatus(ok ? 'Đã sao chép XML đã định dạng.' : 'Không thể sao chép tự động.');
+  });
+
+  els.downloadBtn.addEventListener('click', () => {
+    const val = els.xmlOutput.value;
+    if (!val) {
+      showStatus('Chưa có nội dung XML để tải file.');
+      return;
+    }
+    gbDownload(val, 'dinh-dang.xml', 'application/xml;charset=utf-8');
+    showStatus('Đã tải file "dinh-dang.xml".');
+  });
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  els.xmlInput.value = SAMPLE_XML;
+  renderAll();
+</script>
+</body>
+</html>

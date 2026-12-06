@@ -1,0 +1,465 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/dinh-dang-sql.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Định dạng SQL online — Căn lề, xuống dòng, làm đẹp SQL</title>
+<meta name="description" content="Định dạng SQL trực tiếp trên trình duyệt. Căn lề, xuống dòng từ khoá SELECT, FROM, JOIN, WHERE, viết hoa/thường từ khoá và sao chép nhanh.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- THANH TUỲ CHỌN ĐỊNH DẠNG -->
+    <section aria-labelledby="heading-sql-options" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-sql-options" class="text-base font-bold text-ink">Tuỳ chỉnh định dạng SQL</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+            Dùng SQL mẫu
+          </button>
+          <button id="clearBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá nội dung
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label for="kwCase" class="mb-1 block text-xs font-medium text-ink">Kiểu chữ từ khoá SQL</label>
+          <select id="kwCase" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <option value="upper">VIẾT HOA (SELECT, FROM, WHERE)</option>
+            <option value="lower">viết thường (select, from, where)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="indentStyle" class="mb-1 block text-xs font-medium text-ink">Thụt lề (indent)</label>
+          <select id="indentStyle" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <option value="2">2 khoảng trắng</option>
+            <option value="4">4 khoảng trắng</option>
+            <option value="tab">Tab</option>
+          </select>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="compactMode" type="checkbox" class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Thu gọn thành 1 dòng (minify)
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- KHU VỰC NHẬP & KẾT QUẢ SQL -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- SQL GỐC -->
+      <section aria-labelledby="heading-sql-input" class="space-y-2.5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="heading-sql-input" class="text-base font-bold text-ink">Câu lệnh SQL gốc</h2>
+          <span id="inputStats" class="text-xs text-slate-500">0 dòng</span>
+        </div>
+        <label for="sqlInput" class="sr-only">Nhập câu lệnh SQL gốc</label>
+        <textarea id="sqlInput" rows="15" placeholder="Dán hoặc gõ câu lệnh SELECT, INSERT, UPDATE, DELETE..." class="w-full rounded-xl border border-neutral bg-white p-3.5 font-mono text-xs leading-relaxed text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 sm:text-sm"></textarea>
+      </section>
+
+      <!-- SQL ĐÃ ĐỊNH DẠNG -->
+      <section aria-labelledby="heading-sql-output" class="space-y-2.5 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-sql-output" class="text-base font-bold text-ink">SQL đã định dạng</h2>
+          <div class="flex items-center gap-2">
+            <button id="copyBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-xs font-bold text-ink hover:bg-primary-hover">
+              Sao chép SQL
+            </button>
+            <button id="downloadBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-xs font-semibold text-ink hover:border-primary">
+              Tải .sql
+            </button>
+          </div>
+        </div>
+        <label for="sqlOutput" class="sr-only">Kết quả SQL đã định dạng</label>
+        <textarea id="sqlOutput" rows="15" readonly aria-live="polite" class="w-full rounded-xl border border-neutral bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-ink outline-none sm:text-sm"></textarea>
+      </section>
+    </div>
+
+    <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+
+    <!-- THỐNG KÊ NHANH -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Số dòng kết quả</div>
+        <div id="statLines" class="mt-1 text-base font-bold text-ink">1 dòng</div>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Số ký tự</div>
+        <div id="statChars" class="mt-1 text-base font-bold text-ink">0</div>
+      </div>
+      <div class="rounded-xl bg-primary-soft p-4">
+        <div class="text-xs text-primary-ink">Loại câu lệnh</div>
+        <div id="statQueryType" class="mt-1 text-base font-bold text-primary-ink">SELECT</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ ĐỊNH DẠNG SQL ---
+  const SAMPLE_SQL = `select u.id, u.full_name, u.email, count(o.id) as total_orders, sum(o.total_amount) as revenue from users u left join orders o on u.id = o.user_id and o.status = 'completed' where u.is_active = 1 and u.created_at >= '2026-01-01' group by u.id, u.full_name, u.email having count(o.id) >= 1 order by revenue desc limit 20;`;
+
+  const MAJOR_CLAUSES = new Set([
+    'SELECT', 'FROM', 'WHERE', 'GROUP BY', 'ORDER BY', 'HAVING',
+    'LIMIT', 'OFFSET', 'VALUES', 'SET', 'UNION', 'UNION ALL'
+  ]);
+
+  const JOIN_CLAUSES = new Set([
+    'JOIN', 'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'FULL JOIN',
+    'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'CROSS JOIN'
+  ]);
+
+  const SQL_KEYWORDS = new Set([
+    'SELECT', 'DISTINCT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'IS', 'NULL',
+    'LIKE', 'ILIKE', 'BETWEEN', 'AS', 'ON', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL',
+    'OUTER', 'CROSS', 'GROUP', 'BY', 'ORDER', 'ASC', 'DESC', 'HAVING', 'LIMIT', 'OFFSET',
+    'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'CREATE', 'TABLE', 'ALTER',
+    'DROP', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'UNION', 'ALL', 'COUNT', 'SUM',
+    'AVG', 'MIN', 'MAX', 'COALESCE', 'EXISTS'
+  ]);
+
+  const els = {
+    sampleBtn: document.getElementById('sampleBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    kwCase: document.getElementById('kwCase'),
+    indentStyle: document.getElementById('indentStyle'),
+    compactMode: document.getElementById('compactMode'),
+    sqlInput: document.getElementById('sqlInput'),
+    sqlOutput: document.getElementById('sqlOutput'),
+    copyBtn: document.getElementById('copyBtn'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    statusBox: document.getElementById('statusBox'),
+    inputStats: document.getElementById('inputStats'),
+    statLines: document.getElementById('statLines'),
+    statChars: document.getElementById('statChars'),
+    statQueryType: document.getElementById('statQueryType')
+  };
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function getIndentUnit() {
+    const val = els.indentStyle.value;
+    if (val === 'tab') return '\t';
+    const n = parseInt(val, 10) || 2;
+    return ' '.repeat(n);
+  }
+
+  function applyKeywordCase(word) {
+    const mode = els.kwCase.value;
+    return mode === 'lower' ? word.toLowerCase() : word.toUpperCase();
+  }
+
+  // Tách chuỗi SQL thành các token giữ nguyên chuỗi ngoặc đơn/ngoặc kép
+  function tokenizeSql(sql) {
+    const tokens = [];
+    const len = sql.length;
+    let i = 0;
+
+    while (i < len) {
+      const ch = sql[i];
+
+      if (/\s/u.test(ch)) {
+        while (i < len && /\s/u.test(sql[i])) i++;
+        continue;
+      }
+
+      // Chuỗi ký tự trong dấu nháy đơn hoặc nháy kép
+      if (ch === "'" || ch === '"') {
+        const quote = ch;
+        let str = ch;
+        i++;
+        while (i < len) {
+          const cur = sql[i];
+          str += cur;
+          if (cur === quote) {
+            if (sql[i + 1] === quote) {
+              str += sql[i + 1];
+              i += 2;
+              continue;
+            }
+            i++;
+            break;
+          }
+          i++;
+        }
+        tokens.push({ type: 'string', value: str });
+        continue;
+      }
+
+      // Dấu ngoặc và dấu câu
+      if ('(),;'.includes(ch)) {
+        tokens.push({ type: 'punct', value: ch });
+        i++;
+        continue;
+      }
+
+      // Toán tử so sánh
+      if (i + 1 < len && ['>=', '<=', '<>', '!=', '||'].includes(sql.slice(i, i + 2))) {
+        tokens.push({ type: 'op', value: sql.slice(i, i + 2) });
+        i += 2;
+        continue;
+      }
+
+      if ('=<>+-*/'.includes(ch)) {
+        tokens.push({ type: 'op', value: ch });
+        i++;
+        continue;
+      }
+
+      // Từ hoặc định danh hoặc số
+      let word = '';
+      while (i < len && /[A-Za-z0-9_.*`]/u.test(sql[i])) {
+        word += sql[i];
+        i++;
+      }
+      if (word) {
+        const upper = word.toUpperCase();
+        tokens.push({
+          type: SQL_KEYWORDS.has(upper) ? 'keyword' : 'word',
+          value: word,
+          upper
+        });
+      } else {
+        tokens.push({ type: 'other', value: ch });
+        i++;
+      }
+    }
+
+    return tokens;
+  }
+
+  function detectQueryType(tokens) {
+    for (const t of tokens) {
+      if (t.type === 'keyword' && ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'ALTER'].includes(t.upper)) {
+        return t.upper;
+      }
+    }
+    return tokens.length ? 'SQL' : 'TRỐNG';
+  }
+
+  function formatSql(rawSql) {
+    const trimmed = (rawSql || '').trim();
+    if (!trimmed) return '';
+
+    const tokens = tokenizeSql(trimmed);
+    if (!tokens.length) return '';
+
+    // Chế độ thu gọn 1 dòng
+    if (els.compactMode.checked) {
+      const parts = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        const piece = t.type === 'keyword' ? applyKeywordCase(t.value) : t.value;
+        if (!parts.length) {
+          parts.push(piece);
+        } else if (t.value === ',' || t.value === ';' || t.value === ')') {
+          parts[parts.length - 1] += piece;
+        } else if (parts[parts.length - 1].endsWith('(')) {
+          parts[parts.length - 1] += piece;
+        } else {
+          parts.push(' ' + piece);
+        }
+      }
+      return parts.join('');
+    }
+
+    const unit = getIndentUnit();
+    let depth = 0;
+    let inSelectList = false;
+    const lines = [];
+    let currentLine = '';
+
+    const pushLine = () => {
+      const clean = currentLine.trim();
+      if (clean) {
+        lines.push(`${unit.repeat(depth)}${clean}`);
+      }
+      currentLine = '';
+    };
+
+    const appendToken = (text, addSpaceBefore = true) => {
+      if (!currentLine) {
+        currentLine = text;
+        return;
+      }
+      const noSpaceBefore = text === ',' || text === ';' || text === ')' || currentLine.endsWith('(');
+      if (!addSpaceBefore || noSpaceBefore) {
+        currentLine += text;
+      } else {
+        currentLine += ` ${text}`;
+      }
+    };
+
+    let i = 0;
+    while (i < tokens.length) {
+      const t = tokens[i];
+      const u1 = t.upper || '';
+      const u2 = tokens[i + 1] ? `${u1} ${tokens[i + 1].upper || ''}` : '';
+      const u3 = tokens[i + 2] ? `${u2} ${tokens[i + 2].upper || ''}` : '';
+
+      // Kiểm tra mệnh đề nhiều từ
+      if (JOIN_CLAUSES.has(u3)) {
+        pushLine();
+        inSelectList = false;
+        appendToken(`${applyKeywordCase(t.value)} ${applyKeywordCase(tokens[i + 1].value)} ${applyKeywordCase(tokens[i + 2].value)}`, false);
+        i += 3;
+        continue;
+      }
+      if (JOIN_CLAUSES.has(u2) || MAJOR_CLAUSES.has(u2)) {
+        pushLine();
+        inSelectList = false;
+        appendToken(`${applyKeywordCase(t.value)} ${applyKeywordCase(tokens[i + 1].value)}`, false);
+        i += 2;
+        continue;
+      }
+      if (MAJOR_CLAUSES.has(u1)) {
+        pushLine();
+        inSelectList = u1 === 'SELECT';
+        appendToken(applyKeywordCase(t.value), false);
+        i += 1;
+        continue;
+      }
+
+      if (t.type === 'keyword' && (u1 === 'AND' || u1 === 'OR')) {
+        pushLine();
+        appendToken(`${unit}${applyKeywordCase(t.value)}`, false);
+        i += 1;
+        continue;
+      }
+
+      if (t.type === 'punct' && t.value === ',') {
+        appendToken(',', false);
+        if (inSelectList && depth === 0) {
+          pushLine();
+          appendToken(unit, false);
+        }
+        i += 1;
+        continue;
+      }
+
+      if (t.type === 'punct' && t.value === '(') {
+        appendToken('(', true);
+        depth += 1;
+        i += 1;
+        continue;
+      }
+
+      if (t.type === 'punct' && t.value === ')') {
+        depth = Math.max(0, depth - 1);
+        appendToken(')', false);
+        i += 1;
+        continue;
+      }
+
+      if (t.type === 'punct' && t.value === ';') {
+        appendToken(';', false);
+        pushLine();
+        i += 1;
+        continue;
+      }
+
+      const displayVal = t.type === 'keyword' ? applyKeywordCase(t.value) : t.value;
+      appendToken(displayVal, true);
+      i += 1;
+    }
+
+    pushLine();
+    return lines.join('\n');
+  }
+
+  function renderAll() {
+    const raw = els.sqlInput.value || '';
+    const inLines = raw ? raw.split(/\r?\n/).length : 0;
+    els.inputStats.textContent = `${inLines.toLocaleString('vi-VN')} dòng`;
+
+    const formatted = formatSql(raw);
+    els.sqlOutput.value = formatted;
+
+    const tokens = tokenizeSql(raw.trim());
+    const outLines = formatted ? formatted.split(/\r?\n/).length : 0;
+    els.statLines.textContent = `${outLines.toLocaleString('vi-VN')} dòng`;
+    els.statChars.textContent = formatted.length.toLocaleString('vi-VN');
+    els.statQueryType.textContent = detectQueryType(tokens);
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  [els.sqlInput, els.kwCase, els.indentStyle, els.compactMode].forEach((el) => {
+    el.addEventListener('input', renderAll);
+    el.addEventListener('change', renderAll);
+  });
+
+  els.sampleBtn.addEventListener('click', () => {
+    els.sqlInput.value = SAMPLE_SQL;
+    els.compactMode.checked = false;
+    renderAll();
+    showStatus('Đã nạp câu lệnh SQL mẫu.');
+  });
+
+  els.clearBtn.addEventListener('click', () => {
+    els.sqlInput.value = '';
+    renderAll();
+    showStatus('Đã xoá nội dung SQL.');
+  });
+
+  els.copyBtn.addEventListener('click', async () => {
+    const out = els.sqlOutput.value;
+    if (!out) {
+      showStatus('Chưa có nội dung SQL để sao chép.');
+      return;
+    }
+    const ok = await gbCopy(out);
+    showStatus(ok ? 'Đã sao chép SQL đã định dạng.' : 'Không thể sao chép tự động.');
+  });
+
+  els.downloadBtn.addEventListener('click', () => {
+    const out = els.sqlOutput.value;
+    if (!out) {
+      showStatus('Chưa có nội dung SQL để tải file.');
+      return;
+    }
+    gbDownload(out, 'query-dinh-dang.sql', 'text/plain;charset=utf-8');
+    showStatus('Đã tải file "query-dinh-dang.sql".');
+  });
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  els.sqlInput.value = SAMPLE_SQL;
+  renderAll();
+</script>
+</body>
+</html>

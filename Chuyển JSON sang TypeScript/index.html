@@ -1,0 +1,475 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/chuyen-json-sang-typescript.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyển JSON sang TypeScript online — Tự động tạo interface và type</title>
+<meta name="description" content="Chuyển JSON sang TypeScript trực tiếp trên trình duyệt. Tự động sinh interface hoặc type từ dữ liệu JSON, hỗ trợ mảng, object lồng nhau và sao chép nhanh.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- THANH TUỲ CHỌN SINH TYPESCRIPT -->
+    <section aria-labelledby="heading-ts-options" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-ts-options" class="text-base font-bold text-ink">Tuỳ chỉnh sinh kiểu TypeScript</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+            Dùng JSON mẫu
+          </button>
+          <button id="clearBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá nội dung
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label for="rootName" class="mb-1 block text-xs font-medium text-ink">Tên kiểu gốc (PascalCase)</label>
+          <input id="rootName" type="text" value="ApiResponse" placeholder="Ví dụ: UserProfile" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        </div>
+
+        <div>
+          <label for="declStyle" class="mb-1 block text-xs font-medium text-ink">Kiểu khai báo</label>
+          <select id="declStyle" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <option value="interface">interface</option>
+            <option value="type">type</option>
+          </select>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="exportKeyword" type="checkbox" checked class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Thêm từ khoá export
+          </label>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="optionalNull" type="checkbox" checked class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Gộp kiểu null cho giá trị rỗng
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- THÔNG BÁO TRẠNG THÁI JSON -->
+    <div id="jsonStatusBox" role="status" aria-live="polite" class="rounded-xl bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink">
+      JSON hợp lệ · Đã sinh cấu trúc TypeScript
+    </div>
+
+    <!-- KHU VỰC NHẬP JSON & KẾT QUẢ TYPESCRIPT -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- JSON ĐẦU VÀO -->
+      <section aria-labelledby="heading-json-input" class="space-y-2.5 lg:col-span-6">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="heading-json-input" class="text-base font-bold text-ink">Dữ liệu JSON đầu vào</h2>
+          <span id="inputStats" class="text-xs text-slate-500">0 dòng</span>
+        </div>
+        <label for="jsonInput" class="sr-only">Nhập hoặc dán dữ liệu JSON</label>
+        <textarea id="jsonInput" rows="16" placeholder='Dán JSON vào đây, ví dụ: {"id": 1, "name": "An"}' class="w-full rounded-xl border border-neutral bg-white p-3.5 font-mono text-xs leading-relaxed text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 sm:text-sm"></textarea>
+      </section>
+
+      <!-- MÃ TYPESCRIPT ĐẦU RA -->
+      <section aria-labelledby="heading-ts-output" class="space-y-2.5 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-ts-output" class="text-base font-bold text-ink">Mã TypeScript sinh ra</h2>
+          <div class="flex items-center gap-2">
+            <button id="copyBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-xs font-bold text-ink hover:bg-primary-hover">
+              Sao chép TS
+            </button>
+            <button id="downloadBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-xs font-semibold text-ink hover:border-primary">
+              Tải .ts
+            </button>
+          </div>
+        </div>
+        <label for="tsOutput" class="sr-only">Kết quả interface hoặc type TypeScript</label>
+        <textarea id="tsOutput" rows="16" readonly aria-live="polite" class="w-full rounded-xl border border-neutral bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-ink outline-none sm:text-sm"></textarea>
+      </section>
+    </div>
+
+    <div id="actionStatusBox" aria-live="polite" class="hidden rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-medium text-slate-700"></div>
+
+    <!-- THỐNG KÊ NHANH -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Số kiểu sinh ra</div>
+        <div id="statTypes" class="mt-1 text-base font-bold text-ink">0 kiểu</div>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <div class="text-xs text-slate-500">Số dòng mã TS</div>
+        <div id="statLines" class="mt-1 text-base font-bold text-ink">0 dòng</div>
+      </div>
+      <div class="rounded-xl bg-primary-soft p-4">
+        <div class="text-xs text-primary-ink">Cấu trúc gốc JSON</div>
+        <div id="statRootKind" class="mt-1 text-base font-bold text-primary-ink">Object</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ CHUYỂN JSON SANG TYPESCRIPT ---
+  const SAMPLE_JSON = JSON.stringify({
+    requestId: "req_2026_001",
+    success: true,
+    totalItems: 2,
+    meta: {
+      page: 1,
+      pageSize: 10,
+      note: null
+    },
+    items: [
+      {
+        id: 101,
+        sku: "LAP-GB-01",
+        price: 18900000,
+        inStock: true,
+        tags: ["laptop", "van-phong"]
+      },
+      {
+        id: 102,
+        sku: "MON-GB-24",
+        price: 4200000,
+        inStock: false,
+        tags: []
+      }
+    ]
+  }, null, 2);
+
+  const els = {
+    sampleBtn: document.getElementById('sampleBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    rootName: document.getElementById('rootName'),
+    declStyle: document.getElementById('declStyle'),
+    exportKeyword: document.getElementById('exportKeyword'),
+    optionalNull: document.getElementById('optionalNull'),
+    jsonStatusBox: document.getElementById('jsonStatusBox'),
+    inputStats: document.getElementById('inputStats'),
+    jsonInput: document.getElementById('jsonInput'),
+    tsOutput: document.getElementById('tsOutput'),
+    copyBtn: document.getElementById('copyBtn'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    actionStatusBox: document.getElementById('actionStatusBox'),
+    statTypes: document.getElementById('statTypes'),
+    statLines: document.getElementById('statLines'),
+    statRootKind: document.getElementById('statRootKind')
+  };
+
+  function showActionStatus(msg) {
+    if (!msg) {
+      els.actionStatusBox.classList.add('hidden');
+      els.actionStatusBox.textContent = '';
+      return;
+    }
+    els.actionStatusBox.textContent = msg;
+    els.actionStatusBox.classList.remove('hidden');
+  }
+
+  function setJsonAlert(isValid, message) {
+    els.jsonStatusBox.textContent = message;
+    if (isValid) {
+      els.jsonStatusBox.className = 'rounded-xl bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink';
+    } else {
+      els.jsonStatusBox.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800';
+    }
+  }
+
+  function toPascalCase(raw, fallback = 'RootObject') {
+    const cleaned = String(raw || '')
+      .replace(/[^A-Za-z0-9]+/g, ' ')
+      .trim();
+    if (!cleaned) return fallback;
+    const parts = cleaned.split(/\s+/);
+    let res = parts
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+      .join('');
+    if (/^[0-9]/.test(res)) res = 'T' + res;
+    return res || fallback;
+  }
+
+  function singularizeHint(keyName) {
+    const k = String(keyName || '').trim();
+    if (/ies$/i.test(k) && k.length > 3) return k.slice(0, -3) + 'y';
+    if (/s$/i.test(k) && !/ss$/i.test(k) && k.length > 2) return k.slice(0, -1);
+    return k + 'Item';
+  }
+
+  function formatPropertyKey(key) {
+    if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)) return key;
+    return JSON.stringify(key);
+  }
+
+  // Sinh danh sách định nghĩa interface/type từ giá trị JSON bất kỳ
+  function generateTypeScript(data, options) {
+    const { rootName, declStyle, includeExport, includeNull } = options;
+    const definitions = []; // { name, kind: 'object'|'alias', body }
+    const usedNames = new Set();
+
+    function allocateName(desired) {
+      let candidate = toPascalCase(desired, 'GeneratedType');
+      if (!usedNames.has(candidate)) {
+        usedNames.add(candidate);
+        return candidate;
+      }
+      let idx = 2;
+      while (usedNames.has(`${candidate}${idx}`)) idx++;
+      const unique = `${candidate}${idx}`;
+      usedNames.add(unique);
+      return unique;
+    }
+
+    function mergeObjectSchemas(objs) {
+      const keyOrder = [];
+      const keySet = new Set();
+      const keyValues = new Map();
+
+      for (const obj of objs) {
+        for (const k of Object.keys(obj)) {
+          if (!keySet.has(k)) {
+            keySet.add(k);
+            keyOrder.push(k);
+            keyValues.set(k, []);
+          }
+          keyValues.get(k).push(obj[k]);
+        }
+      }
+
+      return { keyOrder, keyValues };
+    }
+
+    function inferType(value, suggestedName) {
+      if (value === null || value === undefined) {
+        return includeNull ? 'null' : 'unknown';
+      }
+
+      const t = typeof value;
+      if (t === 'string') return 'string';
+      if (t === 'number') return 'number';
+      if (t === 'boolean') return 'boolean';
+
+      if (Array.isArray(value)) {
+        if (!value.length) return 'unknown[]';
+
+        const nonNullItems = value.filter((item) => item !== null && item !== undefined);
+        const hasNull = value.length !== nonNullItems.length;
+
+        if (!nonNullItems.length) {
+          return includeNull ? '(null)[]' : 'unknown[]';
+        }
+
+        const allObjects = nonNullItems.every(
+          (item) => typeof item === 'object' && item !== null && !Array.isArray(item)
+        );
+
+        if (allObjects) {
+          const itemTypeName = allocateName(singularizeHint(suggestedName));
+          buildObjectDefinition(nonNullItems, itemTypeName);
+          const arrExpr = `${itemTypeName}[]`;
+          return hasNull && includeNull ? `(${arrExpr} | null)` : arrExpr;
+        }
+
+        const unionSet = new Set();
+        for (const item of nonNullItems) {
+          unionSet.add(inferType(item, singularizeHint(suggestedName)));
+        }
+        if (hasNull && includeNull) unionSet.add('null');
+
+        const unionList = Array.from(unionSet);
+        if (unionList.length === 1) {
+          return `${unionList[0]}[]`;
+        }
+        return `(${unionList.join(' | ')})[]`;
+      }
+
+      if (t === 'object') {
+        const objTypeName = allocateName(suggestedName);
+        buildObjectDefinition([value], objTypeName);
+        return objTypeName;
+      }
+
+      return 'unknown';
+    }
+
+    function buildObjectDefinition(objArray, typeName) {
+      const { keyOrder, keyValues } = mergeObjectSchemas(objArray);
+      const totalObjs = objArray.length;
+      const lines = [];
+
+      for (const key of keyOrder) {
+        const vals = keyValues.get(key);
+        const isOptional = totalObjs > 1 && vals.length < totalObjs;
+        const qMark = isOptional ? '?' : '';
+
+        const nonNullVals = vals.filter((v) => v !== null && v !== undefined);
+        const hasNullVal = vals.length !== nonNullVals.length;
+
+        let propType = 'unknown';
+        if (!nonNullVals.length) {
+          propType = includeNull ? 'null' : 'unknown';
+        } else {
+          const propTypes = new Set();
+          for (const v of nonNullVals) {
+            propTypes.add(inferType(v, `${typeName}_${key}`));
+          }
+          if (hasNullVal && includeNull) propTypes.add('null');
+          propType = Array.from(propTypes).join(' | ');
+        }
+
+        lines.push(`  ${formatPropertyKey(key)}${qMark}: ${propType};`);
+      }
+
+      const expPrefix = includeExport ? 'export ' : '';
+      if (declStyle === 'type') {
+        definitions.push(`${expPrefix}type ${typeName} = {\n${lines.join('\n')}\n};`);
+      } else {
+        definitions.push(`${expPrefix}interface ${typeName} {\n${lines.join('\n')}\n}`);
+      }
+    }
+
+    const cleanRoot = allocateName(rootName);
+
+    if (Array.isArray(data)) {
+      const rootArrayType = inferType(data, `${cleanRoot}Item`);
+      const expPrefix = includeExport ? 'export ' : '';
+      definitions.unshift(`${expPrefix}type ${cleanRoot} = ${rootArrayType};`);
+    } else if (data !== null && typeof data === 'object') {
+      buildObjectDefinition([data], cleanRoot);
+    } else {
+      const expPrefix = includeExport ? 'export ' : '';
+      definitions.push(`${expPrefix}type ${cleanRoot} = ${inferType(data, cleanRoot)};`);
+    }
+
+    return {
+      code: definitions.join('\n\n'),
+      typeCount: definitions.length
+    };
+  }
+
+  function getRootKindLabel(val) {
+    if (Array.isArray(val)) return 'Array';
+    if (val === null) return 'Null';
+    if (typeof val === 'object') return 'Object';
+    return typeof val;
+  }
+
+  function renderAll() {
+    const raw = els.jsonInput.value || '';
+    const inLines = raw ? raw.split(/\r?\n/).length : 0;
+    els.inputStats.textContent = `${inLines.toLocaleString('vi-VN')} dòng`;
+
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      els.tsOutput.value = '';
+      els.statTypes.textContent = '0 kiểu';
+      els.statLines.textContent = '0 dòng';
+      els.statRootKind.textContent = 'Trống';
+      setJsonAlert(true, 'Chưa có dữ liệu JSON · Hãy dán JSON hoặc bấm Dùng JSON mẫu.');
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      setJsonAlert(false, `JSON không hợp lệ: ${err.message}`);
+      els.statRootKind.textContent = 'Lỗi';
+      return;
+    }
+
+    const rootKind = getRootKindLabel(parsed);
+    setJsonAlert(true, `JSON hợp lệ (${rootKind}) · Đã sinh kiểu TypeScript`);
+
+    const { code, typeCount } = generateTypeScript(parsed, {
+      rootName: els.rootName.value,
+      declStyle: els.declStyle.value,
+      includeExport: els.exportKeyword.checked,
+      includeNull: els.optionalNull.checked
+    });
+
+    els.tsOutput.value = code;
+    const outLines = code ? code.split(/\r?\n/).length : 0;
+    els.statTypes.textContent = `${typeCount.toLocaleString('vi-VN')} kiểu`;
+    els.statLines.textContent = `${outLines.toLocaleString('vi-VN')} dòng`;
+    els.statRootKind.textContent = rootKind;
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  [
+    els.jsonInput,
+    els.rootName,
+    els.declStyle,
+    els.exportKeyword,
+    els.optionalNull
+  ].forEach((el) => {
+    el.addEventListener('input', renderAll);
+    el.addEventListener('change', renderAll);
+  });
+
+  els.sampleBtn.addEventListener('click', () => {
+    els.jsonInput.value = SAMPLE_JSON;
+    els.rootName.value = 'ApiResponse';
+    renderAll();
+    showActionStatus('Đã nạp dữ liệu JSON mẫu.');
+  });
+
+  els.clearBtn.addEventListener('click', () => {
+    els.jsonInput.value = '';
+    renderAll();
+    showActionStatus('Đã xoá nội dung JSON.');
+  });
+
+  els.copyBtn.addEventListener('click', async () => {
+    const out = els.tsOutput.value;
+    if (!out) {
+      showActionStatus('Chưa có mã TypeScript để sao chép.');
+      return;
+    }
+    const ok = await gbCopy(out);
+    showActionStatus(ok ? 'Đã sao chép mã TypeScript.' : 'Không thể sao chép tự động.');
+  });
+
+  els.downloadBtn.addEventListener('click', () => {
+    const out = els.tsOutput.value;
+    if (!out) {
+      showActionStatus('Chưa có mã TypeScript để tải file.');
+      return;
+    }
+    const fileBase = (toPascalCase(els.rootName.value, 'types') || 'types')
+      .replace(/([A-Z])/g, '-$1')
+      .toLowerCase()
+      .replace(/^-/, '');
+    const filename = `${fileBase || 'types'}.ts`;
+    gbDownload(out, filename, 'text/typescript;charset=utf-8');
+    showActionStatus(`Đã tải file "${filename}".`);
+  });
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  els.jsonInput.value = SAMPLE_JSON;
+  renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/image-tools/them-watermark-vao-anh.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thêm watermark vào ảnh online — Chèn chữ & logo</title>
+<meta name="description" content="Thêm watermark chữ hoặc logo vào ảnh JPG, PNG, WebP ngay trên trình duyệt. Chỉnh độ mờ, vị trí, kích thước, lặp lưới và tải ZIP hàng loạt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC TẢI ẢNH GỐC -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn ảnh cần đóng dấu</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ JPG, PNG, WebP · Tối đa 50MB/ảnh · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả ảnh gốc" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả nhiều ảnh vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang hiển thị ảnh mẫu để bạn thử chỉnh watermark ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn ảnh
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng ảnh mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+
+      <!-- DANH SÁCH ẢNH ĐÃ CHỌN -->
+      <div id="fileListWrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-ink">Danh sách ảnh (<span id="fileCount">0</span>)</span>
+          <button id="clearFilesBtn" type="button" class="min-h-11 rounded-xl border border-neutral px-3 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá tất cả ảnh
+          </button>
+        </div>
+        <ul id="fileList" class="divide-y divide-neutral rounded-xl border border-neutral bg-white"></ul>
+      </div>
+    </section>
+
+    <!-- CẤU HÌNH WATERMARK & XEM TRƯỚC -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT CÀI ĐẶT -->
+      <section aria-labelledby="heading-settings" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-5">
+        <h2 id="heading-settings" class="text-base font-bold text-ink">2. Tuỳ chỉnh watermark</h2>
+
+        <!-- LOẠI WATERMARK -->
+        <div class="space-y-1.5">
+          <span class="block text-sm font-medium text-ink">Loại watermark</span>
+          <div class="grid grid-cols-3 gap-2" role="group" aria-label="Chọn loại watermark">
+            <button type="button" data-mode="text" class="mode-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink">Chữ</button>
+            <button type="button" data-mode="logo" class="mode-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary">Logo</button>
+            <button type="button" data-mode="both" class="mode-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary">Cả hai</button>
+          </div>
+        </div>
+
+        <!-- CÀI ĐẶT CHỮ -->
+        <div id="textSettings" class="space-y-3 rounded-xl bg-slate-50 p-3.5">
+          <div>
+            <label for="wmText" class="mb-1 block text-sm font-medium text-ink">Nội dung chữ</label>
+            <input id="wmText" type="text" value="© Golden Bee · Hàng chính hãng" maxlength="100" class="w-full rounded-xl border border-neutral bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="wmColor" class="mb-1 block text-sm font-medium text-ink">Màu chữ</label>
+              <div class="flex items-center gap-2 rounded-xl border border-neutral bg-white p-2">
+                <input id="wmColor" type="color" value="#ffffff" class="h-8 w-10 cursor-pointer rounded border-0 bg-transparent">
+                <span id="wmColorHex" class="text-xs font-medium text-slate-600">#FFFFFF</span>
+              </div>
+            </div>
+            <div>
+              <label for="wmFontSize" class="mb-1 block text-sm font-medium text-ink">Cỡ chữ: <span id="wmFontSizeVal">36</span>px</label>
+              <input id="wmFontSize" type="range" min="14" max="140" value="36" class="mt-2.5 w-full accent-amber-400">
+            </div>
+          </div>
+          <div>
+            <label for="wmFontFamily" class="mb-1 block text-sm font-medium text-ink">Kiểu chữ</label>
+            <select id="wmFontFamily" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+              <option value="Roboto, sans-serif">Roboto (Hiện đại)</option>
+              <option value="Arial, sans-serif">Arial (Rõ nét)</option>
+              <option value="Georgia, serif">Georgia (Cổ điển)</option>
+              <option value="monospace">Monospace (Kỹ thuật)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CÀI ĐẶT LOGO -->
+        <div id="logoSettings" class="hidden space-y-3 rounded-xl bg-slate-50 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="logoInput" class="text-sm font-medium text-ink">Ảnh logo (PNG nền trong suốt)</label>
+            <label for="logoInput" class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-neutral bg-white px-3 text-xs font-semibold text-ink hover:border-primary">
+              Tải logo
+            </label>
+            <input id="logoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+          </div>
+          <div id="logoError" role="alert" class="hidden rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+          <div class="flex items-center gap-3">
+            <img id="logoPreviewThumb" alt="Xem trước logo" class="h-12 w-12 rounded-lg border border-neutral bg-white object-contain p-1">
+            <div class="flex-1">
+              <label for="logoScale" class="mb-1 block text-xs font-medium text-ink">Tỉ lệ logo so với cạnh ảnh: <span id="logoScaleVal">20</span>%</label>
+              <input id="logoScale" type="range" min="5" max="60" value="20" class="w-full accent-amber-400">
+            </div>
+          </div>
+        </div>
+
+        <!-- ĐỘ MỜ & GÓC XOAY -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="wmOpacity" class="mb-1 block text-sm font-medium text-ink">Độ mờ: <span id="wmOpacityVal">65</span>%</label>
+            <input id="wmOpacity" type="range" min="5" max="100" value="65" class="w-full accent-amber-400">
+          </div>
+          <div>
+            <label for="wmAngle" class="mb-1 block text-sm font-medium text-ink">Góc xoay: <span id="wmAngleVal">0</span>°</label>
+            <input id="wmAngle" type="range" min="-45" max="45" value="0" class="w-full accent-amber-400">
+          </div>
+        </div>
+
+        <!-- VỊ TRÍ HOẶC LẶP LƯỚI -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-medium text-ink">Vị trí đặt dấu</span>
+            <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+              <input id="wmTile" type="checkbox" class="h-4 w-4 rounded border-neutral accent-amber-400">
+              Lặp toàn ảnh (lưới)
+            </label>
+          </div>
+          <div id="positionGrid" class="grid grid-cols-3 gap-1.5" role="group" aria-label="Chọn vị trí 9 ô">
+            <button type="button" data-pos="top-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên trái</button>
+            <button type="button" data-pos="top-center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên giữa</button>
+            <button type="button" data-pos="top-right" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên phải</button>
+            <button type="button" data-pos="middle-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Giữa trái</button>
+            <button type="button" data-pos="center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Chính giữa</button>
+            <button type="button" data-pos="middle-right" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Giữa phải</button>
+            <button type="button" data-pos="bottom-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Dưới trái</button>
+            <button type="button" data-pos="bottom-center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Dưới giữa</button>
+            <button type="button" data-pos="bottom-right" class="pos-btn min-h-11 rounded-lg bg-primary text-xs font-bold text-ink">Dưới phải</button>
+          </div>
+        </div>
+
+        <!-- ĐỊNH DẠNG & CHẤT LƯỢNG XUẤT -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="outFormat" class="mb-1 block text-sm font-medium text-ink">Định dạng xuất</label>
+            <select id="outFormat" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+              <option value="image/jpeg">JPG (.jpg)</option>
+              <option value="image/png">PNG (.png)</option>
+              <option value="image/webp">WebP (.webp)</option>
+            </select>
+          </div>
+          <div>
+            <label for="outQuality" class="mb-1 block text-sm font-medium text-ink">Chất lượng: <span id="outQualityVal">90</span>%</label>
+            <input id="outQuality" type="range" min="40" max="100" value="90" class="mt-2.5 w-full accent-amber-400">
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT XEM TRƯỚC & KẾT QUẢ -->
+      <section aria-labelledby="heading-preview" class="space-y-4 lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-preview" class="text-base font-bold text-ink">3. Xem trước & tải ảnh</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="downloadOneBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-ink transition-colors hover:bg-primary-hover">
+              Tải ảnh này
+            </button>
+            <button id="downloadZipBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-primary">
+              Tải tất cả (.zip)
+            </button>
+          </div>
+        </div>
+
+        <!-- KHUNG CANVAS XEM TRƯỚC -->
+        <div class="overflow-hidden rounded-2xl border border-neutral bg-slate-100 p-3">
+          <div class="flex min-h-[260px] items-center justify-center">
+            <canvas id="previewCanvas" class="max-h-[440px] max-w-full rounded-lg bg-white shadow-sm"></canvas>
+          </div>
+        </div>
+
+        <!-- THÔNG TIN SO SÁNH -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Ảnh đang xem</div>
+            <div id="statName" class="mt-1 truncate text-sm font-bold text-ink">anh-mau-san-pham.jpg</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Kích thước gốc</div>
+            <div id="statDims" class="mt-1 text-sm font-bold text-ink">800 × 600 px</div>
+          </div>
+          <div class="rounded-xl bg-primary-soft p-4">
+            <div class="text-xs text-primary-ink">Dung lượng ước tính</div>
+            <div id="statSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <div id="batchProgressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-white p-3.5">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="batchProgressLabel">Đang xử lý...</span>
+            <span id="batchProgressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div id="batchProgressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ THÊM WATERMARK ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  const state = {
+    items: [], // { name, size, img }
+    activeIdx: 0,
+    mode: 'text', // 'text' | 'logo' | 'both'
+    text: '© Golden Bee · Hàng chính hãng',
+    color: '#ffffff',
+    fontSize: 36,
+    fontFamily: 'Roboto, sans-serif',
+    logoImg: null,
+    logoDataUrl: '',
+    logoScale: 20, // % chiều rộng/cạnh nhỏ hơn
+    opacity: 65, // %
+    angle: 0, // độ
+    tile: false,
+    position: 'bottom-right',
+    outFormat: 'image/jpeg',
+    outQuality: 90
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    fileListWrap: document.getElementById('fileListWrap'),
+    fileList: document.getElementById('fileList'),
+    fileCount: document.getElementById('fileCount'),
+    clearFilesBtn: document.getElementById('clearFilesBtn'),
+    modeBtns: document.querySelectorAll('.mode-btn'),
+    textSettings: document.getElementById('textSettings'),
+    logoSettings: document.getElementById('logoSettings'),
+    wmText: document.getElementById('wmText'),
+    wmColor: document.getElementById('wmColor'),
+    wmColorHex: document.getElementById('wmColorHex'),
+    wmFontSize: document.getElementById('wmFontSize'),
+    wmFontSizeVal: document.getElementById('wmFontSizeVal'),
+    wmFontFamily: document.getElementById('wmFontFamily'),
+    logoInput: document.getElementById('logoInput'),
+    logoError: document.getElementById('logoError'),
+    logoPreviewThumb: document.getElementById('logoPreviewThumb'),
+    logoScale: document.getElementById('logoScale'),
+    logoScaleVal: document.getElementById('logoScaleVal'),
+    wmOpacity: document.getElementById('wmOpacity'),
+    wmOpacityVal: document.getElementById('wmOpacityVal'),
+    wmAngle: document.getElementById('wmAngle'),
+    wmAngleVal: document.getElementById('wmAngleVal'),
+    wmTile: document.getElementById('wmTile'),
+    positionGrid: document.getElementById('positionGrid'),
+    posBtns: document.querySelectorAll('.pos-btn'),
+    outFormat: document.getElementById('outFormat'),
+    outQuality: document.getElementById('outQuality'),
+    outQualityVal: document.getElementById('outQualityVal'),
+    previewCanvas: document.getElementById('previewCanvas'),
+    downloadOneBtn: document.getElementById('downloadOneBtn'),
+    downloadZipBtn: document.getElementById('downloadZipBtn'),
+    statName: document.getElementById('statName'),
+    statDims: document.getElementById('statDims'),
+    statSize: document.getElementById('statSize'),
+    batchProgressWrap: document.getElementById('batchProgressWrap'),
+    batchProgressLabel: document.getElementById('batchProgressLabel'),
+    batchProgressPct: document.getElementById('batchProgressPct'),
+    batchProgressBar: document.getElementById('batchProgressBar')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function showLogoError(msg) {
+    if (!msg) {
+      els.logoError.classList.add('hidden');
+      els.logoError.textContent = '';
+      return;
+    }
+    els.logoError.textContent = msg;
+    els.logoError.classList.remove('hidden');
+  }
+
+  // Tạo ảnh mẫu và logo mẫu trên canvas nội bộ để chạy ngay khi mở
+  function createSampleImage() {
+    return new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 600;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 800, 600);
+      grad.addColorStop(0, '#1e293b');
+      grad.addColorStop(0.55, '#0f766e');
+      grad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 600);
+
+      // Họa tiết hình học minh hoạ sản phẩm / khung cảnh
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.beginPath();
+      ctx.arc(620, 160, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.font = '700 34px Roboto, sans-serif';
+      ctx.fillText('ẢNH MẪU MINH HOẠ', 56, 120);
+      ctx.font = '400 20px Roboto, sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillText('Thử đổi chữ, logo, độ mờ và vị trí ở cột bên trái.', 56, 160);
+
+      c.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve({ name: 'anh-mau-san-pham.jpg', size: blob.size, img });
+        };
+        img.src = url;
+      }, 'image/jpeg', 0.9);
+    });
+  }
+
+  function createSampleLogo() {
+    const c = document.createElement('canvas');
+    c.width = 180;
+    c.height = 180;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fdca1e';
+    ctx.beginPath();
+    ctx.arc(90, 90, 76, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 32px Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('GB LOGO', 90, 92);
+
+    const dataUrl = c.toDataURL('image/png');
+    const img = new Image();
+    img.src = dataUrl;
+    return { img, dataUrl };
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        reject(new Error(`"${file.name}" không đúng định dạng JPG, PNG hoặc WebP.`));
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        reject(new Error(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve({ name: file.name, size: file.size, img });
+        img.onerror = () => reject(new Error(`Không thể đọc dữ liệu ảnh "${file.name}".`));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error(`Lỗi khi đọc file "${file.name}".`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFiles(fileList) {
+    showError('');
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+
+    const errors = [];
+    const loaded = [];
+    for (const f of files) {
+      try {
+        loaded.push(await loadImageFromFile(f));
+      } catch (err) {
+        errors.push(err.message);
+      }
+    }
+
+    if (loaded.length) {
+      state.items = loaded;
+      state.activeIdx = 0;
+      renderFileList();
+      renderPreview();
+      showStatus(`Đã tải ${loaded.length} ảnh. Đang xem ảnh #1: ${loaded[0].name}.`);
+    }
+    if (errors.length) {
+      showError(errors.join(' '));
+    }
+  }
+
+  function renderFileList() {
+    if (!state.items.length) {
+      els.fileListWrap.classList.add('hidden');
+      return;
+    }
+    els.fileListWrap.classList.remove('hidden');
+    els.fileCount.textContent = String(state.items.length);
+    els.fileList.innerHTML = '';
+
+    state.items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      const isSelected = idx === state.activeIdx;
+      li.className = `flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm ${isSelected ? 'bg-primary-soft font-medium' : 'bg-white'}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'min-h-11 flex-1 truncate text-left text-ink hover:underline';
+      btn.textContent = `${idx + 1}. ${item.name} (${formatBytes(item.size)})`;
+      btn.addEventListener('click', () => {
+        state.activeIdx = idx;
+        renderFileList();
+        renderPreview();
+      });
+
+      li.appendChild(btn);
+      els.fileList.appendChild(li);
+    });
+  }
+
+  // Tính toạ độ điểm neo theo 9 vị trí
+  function getAnchorPoint(w, h, pos, margin) {
+    const map = {
+      'top-left': [margin, margin],
+      'top-center': [w / 2, margin],
+      'top-right': [w - margin, margin],
+      'middle-left': [margin, h / 2],
+      'center': [w / 2, h / 2],
+      'middle-right': [w - margin, h / 2],
+      'bottom-left': [margin, h - margin],
+      'bottom-center': [w / 2, h - margin],
+      'bottom-right': [w - margin, h - margin]
+    };
+    return map[pos] || [w - margin, h - margin];
+  }
+
+  // Vẽ một cụm watermark (chữ, logo hoặc cả hai) tại (cx, cy)
+  function drawWatermarkStamp(ctx, cx, cy, canvasW, canvasH, hasText, hasLogo) {
+    const rad = (state.angle * Math.PI) / 180;
+    const baseMin = Math.min(canvasW, canvasH);
+    const scaledFontSize = Math.max(12, Math.round((state.fontSize / 800) * Math.max(canvasW, canvasH)));
+    const logoTargetW = Math.max(24, Math.round((state.logoScale / 100) * baseMin));
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rad);
+    ctx.globalAlpha = state.opacity / 100;
+
+    let logoH = 0;
+    if (hasLogo && state.logoImg) {
+      const ratio = state.logoImg.naturalHeight / (state.logoImg.naturalWidth || 1);
+      logoH = Math.round(logoTargetW * ratio);
+    }
+
+    const gap = hasText && hasLogo ? Math.max(8, Math.round(scaledFontSize * 0.25)) : 0;
+    let textW = 0;
+    if (hasText && state.text.trim()) {
+      ctx.font = `700 ${scaledFontSize}px ${state.fontFamily}`;
+      textW = ctx.measureText(state.text.trim()).width;
+    }
+
+    const totalH = logoH + gap + (hasText && state.text.trim() ? scaledFontSize : 0);
+    const startY = -totalH / 2;
+
+    if (hasLogo && state.logoImg) {
+      ctx.drawImage(state.logoImg, -logoTargetW / 2, startY, logoTargetW, logoH);
+    }
+
+    if (hasText && state.text.trim()) {
+      const textY = startY + logoH + gap + scaledFontSize / 2;
+      ctx.font = `700 ${scaledFontSize}px ${state.fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // Đổ bóng nhẹ giúp chữ dễ đọc trên cả nền sáng lẫn nền tối
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
+      ctx.shadowBlur = Math.max(2, Math.round(scaledFontSize * 0.1));
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 1;
+      ctx.fillStyle = state.color;
+      ctx.fillText(state.text.trim(), 0, textY);
+    }
+
+    ctx.restore();
+  }
+
+  // Vẽ ảnh gốc + watermark lên canvas chỉ định
+  function renderWatermarkedToCanvas(item, targetCanvas) {
+    const img = item.img;
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    targetCanvas.width = w;
+    targetCanvas.height = h;
+
+    const ctx = targetCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const hasText = (state.mode === 'text' || state.mode === 'both') && Boolean(state.text.trim());
+    const hasLogo = (state.mode === 'logo' || state.mode === 'both') && Boolean(state.logoImg);
+
+    if (!hasText && !hasLogo) return;
+
+    if (state.tile) {
+      const stepX = Math.max(180, Math.round(w / 3));
+      const stepY = Math.max(150, Math.round(h / 3));
+      for (let y = stepY / 2; y < h + stepY / 2; y += stepY) {
+        for (let x = stepX / 2; x < w + stepX / 2; x += stepX) {
+          drawWatermarkStamp(ctx, x, y, w, h, hasText, hasLogo);
+        }
+      }
+    } else {
+      const margin = Math.max(20, Math.round(Math.min(w, h) * 0.04));
+      const [ax, ay] = getAnchorPoint(w, h, state.position, margin);
+      drawWatermarkStamp(ctx, ax, ay, w, h, hasText, hasLogo);
+    }
+  }
+
+  function renderPreview() {
+    if (!state.items.length) return;
+    const item = state.items[state.activeIdx] || state.items[0];
+    renderWatermarkedToCanvas(item, els.previewCanvas);
+
+    const w = item.img.naturalWidth || item.img.width;
+    const h = item.img.naturalHeight || item.img.height;
+    els.statName.textContent = item.name;
+    els.statDims.textContent = `${w.toLocaleString('vi-VN')} × ${h.toLocaleString('vi-VN')} px`;
+    els.statSize.textContent = 'Đang tính...';
+
+    const q = state.outFormat === 'image/png' ? undefined : state.outQuality / 100;
+    els.previewCanvas.toBlob((blob) => {
+      if (blob) {
+        els.statSize.textContent = `~${formatBytes(blob.size)}`;
+      }
+    }, state.outFormat, q);
+  }
+
+  function getOutputFilename(originalName) {
+    const dotIdx = originalName.lastIndexOf('.');
+    const base = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName;
+    const extMap = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp'
+    };
+    const ext = extMap[state.outFormat] || 'jpg';
+    return `${base}-watermark.${ext}`;
+  }
+
+  function canvasToBlobAsync(canvas, mime, quality) {
+    return new Promise((resolve) => {
+      const q = mime === 'image/png' ? undefined : quality;
+      canvas.toBlob((blob) => resolve(blob), mime, q);
+    });
+  }
+
+  async function handleDownloadOne() {
+    showError('');
+    if (!state.items.length) {
+      showError('Chưa có ảnh nào để tải về.');
+      return;
+    }
+    const item = state.items[state.activeIdx] || state.items[0];
+    const workCanvas = document.createElement('canvas');
+    renderWatermarkedToCanvas(item, workCanvas);
+    const blob = await canvasToBlobAsync(workCanvas, state.outFormat, state.outQuality / 100);
+    if (!blob) {
+      showError('Không thể xuất file ảnh. Vui lòng thử lại.');
+      return;
+    }
+    gbDownload(blob, getOutputFilename(item.name), state.outFormat);
+    showStatus(`Đã tải ảnh: ${getOutputFilename(item.name)}`);
+  }
+
+  async function handleDownloadZip() {
+    showError('');
+    if (!state.items.length) {
+      showError('Chưa có ảnh nào để nén ZIP.');
+      return;
+    }
+    if (typeof JSZip === 'undefined') {
+      showError('Thư viện nén ZIP chưa tải xong. Vui lòng thử lại.');
+      return;
+    }
+
+    els.batchProgressWrap.classList.remove('hidden');
+    els.downloadZipBtn.disabled = true;
+
+    try {
+      const zip = new JSZip();
+      const workCanvas = document.createElement('canvas');
+      const total = state.items.length;
+
+      for (let i = 0; i < total; i++) {
+        const pct = Math.round(((i) / total) * 85);
+        els.batchProgressLabel.textContent = `Đang đóng dấu ảnh ${i + 1}/${total}: ${state.items[i].name}`;
+        els.batchProgressPct.textContent = `${pct}%`;
+        els.batchProgressBar.style.width = `${pct}%`;
+
+        renderWatermarkedToCanvas(state.items[i], workCanvas);
+        const blob = await canvasToBlobAsync(workCanvas, state.outFormat, state.outQuality / 100);
+        if (blob) {
+          zip.file(getOutputFilename(state.items[i].name), blob);
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      els.batchProgressLabel.textContent = 'Đang tạo file ZIP...';
+      els.batchProgressPct.textContent = '95%';
+      els.batchProgressBar.style.width = '95%';
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      els.batchProgressPct.textContent = '100%';
+      els.batchProgressBar.style.width = '100%';
+
+      gbDownload(zipBlob, 'anh-da-them-watermark.zip', 'application/zip');
+      showStatus(`Đã xuất file ZIP gồm ${total} ảnh.`);
+    } catch (err) {
+      showError('Có lỗi khi tạo file ZIP. Vui lòng thử lại.');
+    } finally {
+      els.downloadZipBtn.disabled = false;
+      setTimeout(() => {
+        els.batchProgressWrap.classList.add('hidden');
+        els.batchProgressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSampleImage();
+    state.items = [sample];
+    state.activeIdx = 0;
+    renderFileList();
+    renderPreview();
+    showStatus('Đã nạp lại ảnh mẫu.');
+  });
+
+  els.clearFilesBtn.addEventListener('click', () => {
+    state.items = [];
+    state.activeIdx = 0;
+    els.fileInput.value = '';
+    els.fileListWrap.classList.add('hidden');
+    const ctx = els.previewCanvas.getContext('2d');
+    ctx.clearRect(0, 0, els.previewCanvas.width, els.previewCanvas.height);
+    els.statName.textContent = 'Chưa chọn ảnh';
+    els.statDims.textContent = '—';
+    els.statSize.textContent = '—';
+    showStatus('Đã xoá danh sách ảnh.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files) {
+      handleFiles(e.dataTransfer.files);
+    }
+  });
+
+  function updateModeUI() {
+    els.modeBtns.forEach((btn) => {
+      const active = btn.dataset.mode === state.mode;
+      btn.className = active
+        ? 'mode-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink'
+        : 'mode-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary';
+    });
+    els.textSettings.classList.toggle('hidden', state.mode === 'logo');
+    els.logoSettings.classList.toggle('hidden', state.mode === 'text');
+    renderPreview();
+  }
+
+  els.modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      updateModeUI();
+    });
+  });
+
+  els.wmText.addEventListener('input', (e) => {
+    state.text = e.target.value;
+    renderPreview();
+  });
+
+  els.wmColor.addEventListener('input', (e) => {
+    state.color = e.target.value;
+    els.wmColorHex.textContent = e.target.value.toUpperCase();
+    renderPreview();
+  });
+
+  els.wmFontSize.addEventListener('input', (e) => {
+    state.fontSize = Number(e.target.value);
+    els.wmFontSizeVal.textContent = String(state.fontSize);
+    renderPreview();
+  });
+
+  els.wmFontFamily.addEventListener('change', (e) => {
+    state.fontFamily = e.target.value;
+    renderPreview();
+  });
+
+  els.logoInput.addEventListener('change', async (e) => {
+    showLogoError('');
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const loaded = await loadImageFromFile(file);
+      state.logoImg = loaded.img;
+      els.logoPreviewThumb.src = loaded.img.src;
+      renderPreview();
+    } catch (err) {
+      showLogoError(err.message);
+    }
+  });
+
+  els.logoScale.addEventListener('input', (e) => {
+    state.logoScale = Number(e.target.value);
+    els.logoScaleVal.textContent = String(state.logoScale);
+    renderPreview();
+  });
+
+  els.wmOpacity.addEventListener('input', (e) => {
+    state.opacity = Number(e.target.value);
+    els.wmOpacityVal.textContent = String(state.opacity);
+    renderPreview();
+  });
+
+  els.wmAngle.addEventListener('input', (e) => {
+    state.angle = Number(e.target.value);
+    els.wmAngleVal.textContent = String(state.angle);
+    renderPreview();
+  });
+
+  function updatePositionUI() {
+    els.posBtns.forEach((btn) => {
+      const active = btn.dataset.pos === state.position;
+      btn.className = active
+        ? 'pos-btn min-h-11 rounded-lg bg-primary text-xs font-bold text-ink'
+        : 'pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary';
+    });
+  }
+
+  els.wmTile.addEventListener('change', (e) => {
+    state.tile = e.target.checked;
+    els.posBtns.forEach((b) => { b.disabled = state.tile; });
+    renderPreview();
+  });
+
+  els.posBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.position = btn.dataset.pos;
+      updatePositionUI();
+      renderPreview();
+    });
+  });
+
+  els.outFormat.addEventListener('change', (e) => {
+    state.outFormat = e.target.value;
+    renderPreview();
+  });
+
+  els.outQuality.addEventListener('input', (e) => {
+    state.outQuality = Number(e.target.value);
+    els.outQualityVal.textContent = String(state.outQuality);
+    renderPreview();
+  });
+
+  els.downloadOneBtn.addEventListener('click', handleDownloadOne);
+  els.downloadZipBtn.addEventListener('click', handleDownloadZip);
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  (async function init() {
+    const sampleLogo = createSampleLogo();
+    state.logoImg = sampleLogo.img;
+    els.logoPreviewThumb.src = sampleLogo.dataUrl;
+
+    const sampleImg = await createSampleImage();
+    state.items = [sampleImg];
+    state.activeIdx = 0;
+    renderFileList();
+    renderPreview();
+  })();
+</script>
+</body>
+</html>

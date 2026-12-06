@@ -1,0 +1,584 @@
+
+<!doctype html>
+<!-- Vị trí: wp-content/gb-tools/developer-tools/so-sanh-json.html -->
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>So sánh hai file JSON online</title>
+  <meta name="description" content="So sánh hai file JSON online miễn phí, tìm dữ liệu thêm, xóa và thay đổi. Hiển thị đường dẫn, thống kê kết quả và tải báo cáo nhanh chóng.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+      --color-primary: #fdca1e;
+      --color-primary-hover: #e8b008;
+      --color-primary-soft: #fffbeb;
+      --color-primary-ink: #9c6406;
+      --color-ink: #0f172a;
+      --color-neutral: #e5e7eb;
+    }
+  </style>
+</head>
+
+<body class="bg-white font-sans text-ink antialiased">
+
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+
+  <!-- Tiêu đề công cụ -->
+  <section class="mb-6">
+    <div class="mb-2 flex items-center gap-2">
+      <span class="rounded-lg bg-primary-soft p-2 text-primary-ink">{" "}</span>
+      <span class="text-sm font-semibold text-primary-ink">JSON Developer Tool</span>
+    </div>
+    <h2 class="text-xl font-bold sm:text-2xl">So sánh hai file JSON</h2>
+    <p class="mt-2 text-sm text-slate-500">
+      Tìm nhanh dữ liệu được thêm, bị xóa hoặc thay đổi giữa hai phiên bản JSON.
+    </p>
+  </section>
+
+  <!-- Hai vùng nhập JSON -->
+  <section class="grid gap-4 md:grid-cols-2">
+
+    <div class="rounded-2xl border border-neutral p-4">
+      <div class="mb-3 flex items-center justify-between">
+        <label for="oldJson" class="font-bold">JSON phiên bản cũ</label>
+        <span class="rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-500">OLD</span>
+      </div>
+
+      <textarea
+        id="oldJson"
+        rows="13"
+        spellcheck="false"
+        class="w-full rounded-xl border border-neutral p-3 font-mono text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/60"
+        placeholder='Nhập JSON phiên bản cũ...'
+      ></textarea>
+
+      <p id="oldStatus" class="mt-2 text-xs text-slate-500" aria-live="polite">
+        Chưa kiểm tra JSON
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-neutral p-4">
+      <div class="mb-3 flex items-center justify-between">
+        <label for="newJson" class="font-bold">JSON phiên bản mới</label>
+        <span class="rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-500">NEW</span>
+      </div>
+
+      <textarea
+        id="newJson"
+        rows="13"
+        spellcheck="false"
+        class="w-full rounded-xl border border-neutral p-3 font-mono text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/60"
+        placeholder='Nhập JSON phiên bản mới...'
+      ></textarea>
+
+      <p id="newStatus" class="mt-2 text-xs text-slate-500" aria-live="polite">
+        Chưa kiểm tra JSON
+      </p>
+    </div>
+
+  </section>
+
+  <!-- Nút chức năng -->
+  <section class="mt-4 flex flex-wrap gap-2">
+    <button
+      type="button"
+      id="compareBtn"
+      class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover"
+    >
+      So sánh JSON
+    </button>
+
+    <button
+      type="button"
+      id="sampleBtn"
+      class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary"
+    >
+      Dữ liệu mẫu
+    </button>
+
+    <button
+      type="button"
+      id="clearBtn"
+      class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary"
+    >
+      Xóa dữ liệu
+    </button>
+  </section>
+
+  <p id="errorBox" class="mt-4 hidden rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert"></p>
+
+  <!-- Kết quả -->
+  <section id="resultSection" class="mt-8 hidden">
+
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-bold">Kết quả so sánh</h2>
+        <p class="mt-1 text-sm text-slate-500" id="resultMessage" aria-live="polite"></p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          id="copyBtn"
+          class="min-h-11 rounded-xl border border-neutral px-4 text-sm font-semibold hover:border-primary"
+        >
+          Sao chép
+        </button>
+
+        <button
+          type="button"
+          id="downloadBtn"
+          class="min-h-11 rounded-xl border border-neutral px-4 text-sm font-semibold hover:border-primary"
+        >
+          Tải báo cáo
+        </button>
+      </div>
+    </div>
+
+    <!-- Thống kê -->
+    <div class="grid grid-cols-3 gap-2 sm:gap-4">
+      <div class="rounded-xl bg-green-50 p-3 sm:p-4">
+        <p class="text-xs text-green-700 sm:text-sm">Được thêm</p>
+        <p id="addedCount" class="mt-1 text-2xl font-bold text-green-700">0</p>
+      </div>
+
+      <div class="rounded-xl bg-red-50 p-3 sm:p-4">
+        <p class="text-xs text-red-700 sm:text-sm">Bị xóa</p>
+        <p id="removedCount" class="mt-1 text-2xl font-bold text-red-700">0</p>
+      </div>
+
+      <div class="rounded-xl bg-amber-50 p-3 sm:p-4">
+        <p class="text-xs text-amber-700 sm:text-sm">Thay đổi</p>
+        <p id="changedCount" class="mt-1 text-2xl font-bold text-amber-700">0</p>
+      </div>
+    </div>
+
+    <!-- Bộ lọc -->
+    <div class="mt-6">
+      <label for="filterType" class="mb-2 block text-sm font-semibold">
+        Lọc kết quả
+      </label>
+
+      <select
+        id="filterType"
+        class="min-h-11 w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary sm:w-64"
+      >
+        <option value="all">Tất cả thay đổi</option>
+        <option value="added">Dữ liệu được thêm</option>
+        <option value="removed">Dữ liệu bị xóa</option>
+        <option value="changed">Dữ liệu thay đổi</option>
+      </select>
+    </div>
+
+    <!-- Danh sách kết quả -->
+    <div class="mt-4 overflow-hidden rounded-2xl border border-neutral">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[650px] text-left text-sm">
+          <thead class="bg-slate-50 text-slate-600">
+            <tr>
+              <th class="p-3">Loại thay đổi</th>
+              <th class="p-3">Đường dẫn</th>
+              <th class="p-3">Giá trị cũ</th>
+              <th class="p-3">Giá trị mới</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyResult" class="hidden p-6 text-center text-sm text-slate-500">
+        Không tìm thấy thay đổi thuộc loại này.
+      </div>
+    </div>
+
+    <div class="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+      Lưu ý: Mảng JSON được so sánh theo vị trí phần tử. Nếu một phần tử bị chèn ở đầu mảng,
+      các phần tử phía sau có thể được nhận diện là thay đổi.
+    </div>
+
+  </section>
+
+  <section class="mt-8 rounded-xl bg-slate-50 p-4">
+    <h3 class="font-bold">Hướng dẫn sử dụng</h3>
+    <ul class="mt-3 list-inside list-disc space-y-2 text-sm text-slate-600">
+      <li>Dán JSON phiên bản cũ vào ô bên trái.</li>
+      <li>Dán JSON phiên bản mới vào ô bên phải.</li>
+      <li>Nhấn nút So sánh JSON.</li>
+      <li>Xem các trường dữ liệu được thêm, xóa hoặc thay đổi.</li>
+      <li>Sao chép hoặc tải báo cáo về máy.</li>
+    </ul>
+  </section>
+
+</main>
+
+<script>
+  // Hàm sao chép
+  async function gbCopy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
+
+  // Hàm tải file
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(
+      data instanceof Blob ? data : new Blob([data], { type })
+    );
+
+    const a = Object.assign(document.createElement('a'), {
+      href: url,
+      download: filename
+    });
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const gbStore = {
+    get(k) {
+      try { return localStorage.getItem(k); }
+      catch (e) { return null; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); }
+      catch (e) {}
+    }
+  };
+
+  const oldInput = document.getElementById('oldJson');
+  const newInput = document.getElementById('newJson');
+  const errorBox = document.getElementById('errorBox');
+  const resultSection = document.getElementById('resultSection');
+  const resultBody = document.getElementById('resultBody');
+  const filterType = document.getElementById('filterType');
+
+  let differences = [];
+
+  // Dữ liệu mẫu
+  const oldSample = {
+    name: "Nguyễn Văn An",
+    age: 20,
+    email: "an@gmail.com",
+    address: "Cần Thơ",
+    skills: ["HTML", "CSS", "JavaScript"],
+    active: true
+  };
+
+  const newSample = {
+    name: "Nguyễn Văn An",
+    age: 22,
+    email: "an.new@gmail.com",
+    phone: "0123456789",
+    skills: ["HTML", "CSS", "TypeScript"],
+    active: true
+  };
+
+  function loadSample() {
+    oldInput.value = JSON.stringify(oldSample, null, 2);
+    newInput.value = JSON.stringify(newSample, null, 2);
+
+    document.getElementById('oldStatus').textContent = 'Đã nạp dữ liệu mẫu';
+    document.getElementById('newStatus').textContent = 'Đã nạp dữ liệu mẫu';
+
+    compareJson();
+  }
+
+  // Hiển thị giá trị
+  function showValue(value) {
+    if (value === undefined) return '(Không có)';
+    return JSON.stringify(value);
+  }
+
+  // So sánh hai giá trị JSON
+  function compareValue(oldValue, newValue, path = '$') {
+    // Kiểm tra kiểu dữ liệu
+    if (oldValue === undefined) {
+      differences.push({
+        type: 'added',
+        path,
+        oldValue: undefined,
+        newValue
+      });
+      return;
+    }
+
+    if (newValue === undefined) {
+      differences.push({
+        type: 'removed',
+        path,
+        oldValue,
+        newValue: undefined
+      });
+      return;
+    }
+
+    // Nếu là mảng
+    if (Array.isArray(oldValue) && Array.isArray(newValue)) {
+      const maxLength = Math.max(oldValue.length, newValue.length);
+
+      for (let i = 0; i < maxLength; i++) {
+        compareValue(
+          oldValue[i],
+          newValue[i],
+          `${path}[${i}]`
+        );
+      }
+
+      return;
+    }
+
+    // Nếu một bên là mảng, bên còn lại không phải
+    if (Array.isArray(oldValue) !== Array.isArray(newValue)) {
+      differences.push({
+        type: 'changed',
+        path,
+        oldValue,
+        newValue
+      });
+      return;
+    }
+
+    // Nếu là object
+    if (
+      oldValue !== null &&
+      newValue !== null &&
+      typeof oldValue === 'object' &&
+      typeof newValue === 'object'
+    ) {
+      const keys = new Set([
+        ...Object.keys(oldValue),
+        ...Object.keys(newValue)
+      ]);
+
+      for (const key of keys) {
+        compareValue(
+          oldValue[key],
+          newValue[key],
+          `${path}.${key}`
+        );
+      }
+
+      return;
+    }
+
+    // So sánh giá trị thông thường
+    if (oldValue !== newValue) {
+      differences.push({
+        type: 'changed',
+        path,
+        oldValue,
+        newValue
+      });
+    }
+  }
+
+  // Kiểm tra và so sánh JSON
+  function compareJson() {
+    errorBox.classList.add('hidden');
+    resultSection.classList.add('hidden');
+
+    try {
+      if (!oldInput.value.trim() || !newInput.value.trim()) {
+        throw new Error('Vui lòng nhập đầy đủ cả hai dữ liệu JSON.');
+      }
+
+      if (oldInput.value.length > 1000000 || newInput.value.length > 1000000) {
+        throw new Error('Mỗi dữ liệu JSON không được vượt quá 1MB.');
+      }
+
+      const oldData = JSON.parse(oldInput.value);
+      const newData = JSON.parse(newInput.value);
+
+      differences = [];
+      compareValue(oldData, newData);
+
+      document.getElementById('oldStatus').textContent = 'JSON hợp lệ';
+      document.getElementById('newStatus').textContent = 'JSON hợp lệ';
+
+      showResults();
+
+    } catch (error) {
+      errorBox.textContent = error.message.startsWith('Unexpected')
+        ? 'JSON không hợp lệ. Vui lòng kiểm tra lại dấu ngoặc, dấu phẩy và dấu nháy kép.'
+        : error.message;
+
+      errorBox.classList.remove('hidden');
+    }
+  }
+
+  // Thống kê và hiển thị kết quả
+  function showResults() {
+    const added = differences.filter(x => x.type === 'added').length;
+    const removed = differences.filter(x => x.type === 'removed').length;
+    const changed = differences.filter(x => x.type === 'changed').length;
+
+    document.getElementById('addedCount').textContent = added;
+    document.getElementById('removedCount').textContent = removed;
+    document.getElementById('changedCount').textContent = changed;
+
+    document.getElementById('resultMessage').textContent =
+      differences.length === 0
+        ? 'Hai dữ liệu JSON giống nhau.'
+        : `Tìm thấy ${differences.length} điểm khác biệt.`;
+
+    resultSection.classList.remove('hidden');
+    renderResults();
+  }
+
+  // Render bảng kết quả
+  function renderResults() {
+    const type = filterType.value;
+
+    const list = differences.filter(item =>
+      type === 'all' || item.type === type
+    );
+
+    resultBody.innerHTML = '';
+
+    document.getElementById('emptyResult')
+      .classList.toggle('hidden', list.length > 0);
+
+    if (differences.length === 0) {
+      resultBody.innerHTML = `
+        <tr>
+          <td colspan="4" class="p-6 text-center text-green-700">
+            Không có dữ liệu thay đổi. Hai JSON giống nhau.
+          </td>
+        </tr>
+      `;
+      document.getElementById('emptyResult').classList.add('hidden');
+      return;
+    }
+
+    list.forEach(item => {
+      const styles = {
+        added: 'bg-green-50 text-green-700',
+        removed: 'bg-red-50 text-red-700',
+        changed: 'bg-amber-50 text-amber-700'
+      };
+
+      const names = {
+        added: 'Thêm mới',
+        removed: 'Đã xóa',
+        changed: 'Thay đổi'
+      };
+
+      const tr = document.createElement('tr');
+      tr.className = 'border-t border-neutral';
+
+      const values = [
+        names[item.type],
+        item.path,
+        showValue(item.oldValue),
+        showValue(item.newValue)
+      ];
+
+      values.forEach((value, index) => {
+        const td = document.createElement('td');
+        td.className = 'p-3 align-top break-all font-mono text-xs';
+
+        if (index === 0) {
+          const span = document.createElement('span');
+          span.className = `rounded-lg px-2 py-1 font-sans font-semibold ${styles[item.type]}`;
+          span.textContent = value;
+          td.appendChild(span);
+        } else {
+          td.textContent = value;
+        }
+
+        tr.appendChild(td);
+      });
+
+      resultBody.appendChild(tr);
+    });
+  }
+
+  // Tạo báo cáo văn bản
+  function createReport() {
+    const summary = [
+      'BÁO CÁO SO SÁNH JSON',
+      '====================',
+      `Được thêm: ${differences.filter(x => x.type === 'added').length}`,
+      `Bị xóa: ${differences.filter(x => x.type === 'removed').length}`,
+      `Thay đổi: ${differences.filter(x => x.type === 'changed').length}`,
+      '',
+      'CHI TIẾT:'
+    ];
+
+    differences.forEach(item => {
+      summary.push(
+        `[${item.type.toUpperCase()}] ${item.path}`,
+        `Giá trị cũ: ${showValue(item.oldValue)}`,
+        `Giá trị mới: ${showValue(item.newValue)}`,
+        ''
+      );
+    });
+
+    return summary.join('\n');
+  }
+
+  document.getElementById('compareBtn')
+    .addEventListener('click', compareJson);
+
+  document.getElementById('sampleBtn')
+    .addEventListener('click', loadSample);
+
+  document.getElementById('clearBtn')
+    .addEventListener('click', () => {
+      oldInput.value = '';
+      newInput.value = '';
+      differences = [];
+
+      document.getElementById('oldStatus').textContent = 'Chưa kiểm tra JSON';
+      document.getElementById('newStatus').textContent = 'Chưa kiểm tra JSON';
+
+      errorBox.classList.add('hidden');
+      resultSection.classList.add('hidden');
+    });
+
+  filterType.addEventListener('change', renderResults);
+
+  document.getElementById('copyBtn')
+    .addEventListener('click', async () => {
+      const ok = await gbCopy(createReport());
+      document.getElementById('resultMessage').textContent =
+        ok ? 'Đã sao chép báo cáo!' : 'Không thể sao chép báo cáo.';
+    });
+
+  document.getElementById('downloadBtn')
+    .addEventListener('click', () => {
+      gbDownload(
+        createReport(),
+        'bao-cao-so-sanh-json.txt',
+        'text/plain;charset=utf-8'
+      );
+    });
+
+  // Tự nạp ví dụ khi mở công cụ
+  loadSample();
+</script>
+
+</body>
+</html>

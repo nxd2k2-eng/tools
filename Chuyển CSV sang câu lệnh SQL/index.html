@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/data-cleaning/csv-sang-sql.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyển CSV sang lệnh SQL INSERT nhanh chóng</title>
+<meta name="description" content="Chuyển đổi dữ liệu CSV sang câu lệnh SQL INSERT INTO tiện lợi, dễ sử dụng ngay trên trình duyệt, không cần phần mềm.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 400px;
+    overflow: auto;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Chuyển CSV sang câu lệnh SQL INSERT INTO</h2>
+
+  <label for="csv-input" class="block mb-1 font-semibold">Dữ liệu CSV</label>
+  <textarea id="csv-input" rows="12" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm" spellcheck="false" aria-label="Dữ liệu CSV đầu vào">id,name,age,email
+1,Nguyễn Văn A,30,nguyenvana@example.com
+2,Trần Thị B,25,tranthib@example.com
+3,Phạm Văn C,28,pvcanh@example.com</textarea>
+
+  <label for="table-name" class="block mt-4 mb-1 font-semibold">Tên bảng SQL</label>
+  <input type="text" id="table-name" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm" placeholder="Nhập tên bảng, ví dụ users" aria-label="Tên bảng SQL" value="users" />
+
+  <div class="mt-5 flex space-x-3">
+    <button type="button" id="btn-generate" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Tạo câu lệnh SQL từ CSV">Tạo câu lệnh SQL</button>
+    <button type="button" id="btn-clear" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary" aria-label="Xóa dữ liệu nhập và kết quả">Xóa</button>
+  </div>
+
+  <section class="mt-6">
+    <label for="sql-output" class="block mb-1 font-semibold">Câu lệnh SQL INSERT INTO</label>
+    <pre id="sql-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:180px;"></pre>
+  </section>
+
+  <div class="mt-4">
+    <button type="button" id="btn-copy" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép câu lệnh SQL">Sao chép SQL</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+  const csvInput = document.getElementById('csv-input');
+  const tableNameInput = document.getElementById('table-name');
+  const sqlOutput = document.getElementById('sql-output');
+  const btnGenerate = document.getElementById('btn-generate');
+  const btnClear = document.getElementById('btn-clear');
+  const btnCopy = document.getElementById('btn-copy');
+
+  function escapeSQLValue(value) {
+    if (value === null || value === undefined) return 'NULL';
+    if (!isNaN(value) && value.trim() !== '') return value;
+    // Escape single quotes by doubling them
+    return "'" + value.replace(/'/g, "''") + "'";
+  }
+
+  function csvToSQL(csvText, tableName) {
+    if (!tableName) return { error: 'Vui lòng nhập tên bảng SQL.' };
+    let parsed = null;
+    try {
+      parsed = Papa.parse(csvText.trim(), { skipEmptyLines: true });
+      if (parsed.errors.length) {
+        const msg = parsed.errors.map(e => e.message).join('; ');
+        return { error: 'Lỗi phân tích CSV: ' + msg };
+      }
+      if (parsed.data.length < 2) {
+        return { error: 'CSV phải có ít nhất 1 dòng header và 1 dòng dữ liệu.' };
+      }
+    } catch (e) {
+      return { error: 'Lỗi khi phân tích CSV: ' + e.message };
+    }
+    const rows = parsed.data;
+    const columns = rows[0];
+    const valuesRows = rows.slice(1);
+
+    let sqlStatements = valuesRows.map(row => {
+      const valuesEscaped = row.map(v => escapeSQLValue(v));
+      return `INSERT INTO \`${tableName}\` (${columns.map(col => `\`${col.trim()}\``).join(', ')}) VALUES (${valuesEscaped.join(', ')});`;
+    });
+    return { sql: sqlStatements.join('\n') };
+  }
+
+  btnGenerate.addEventListener('click', () => {
+    const csvText = csvInput.value.trim();
+    const tableName = tableNameInput.value.trim();
+    if (!csvText) {
+      sqlOutput.textContent = 'Vui lòng nhập dữ liệu CSV.';
+      return;
+    }
+    const result = csvToSQL(csvText, tableName);
+    if (result.error) {
+      sqlOutput.textContent = result.error;
+    } else {
+      sqlOutput.textContent = result.sql;
+    }
+  });
+
+  btnClear.addEventListener('click', () => {
+    csvInput.value = '';
+    tableNameInput.value = '';
+    sqlOutput.textContent = '';
+  });
+
+  btnCopy.addEventListener('click', async () => {
+    const text = sqlOutput.textContent.trim();
+    if (!text) return;
+    const ok = await gbCopy(text);
+    if (ok) {
+      alert('Đã sao chép câu lệnh SQL vào clipboard.');
+    } else {
+      alert('Không thể sao chép, vui lòng sao chép thủ công.');
+    }
+  });
+
+  // Hiển thị kết quả ví dụ khi mở trang
+  window.addEventListener('load', () => {
+    btnGenerate.click();
+  });
+
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+</script>
+</body>
+</html>

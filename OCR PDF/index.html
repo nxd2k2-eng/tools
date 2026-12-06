@@ -1,0 +1,569 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/ocr-pdf.html -->
+<!-- GỬI DỮ LIỆU RA NGOÀI: jsDelivr CDN (pdfjs-dist 3.11.174 + tesseract.js 5.1.1 + gói ngôn ngữ Tesseract eng/vie) -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR PDF online — Nhận dạng chữ từ PDF scan</title>
+<meta name="description" content="OCR PDF nhận dạng chữ từ file PDF scan tiếng Việt và tiếng Anh trên trình duyệt. Chọn trang, trích xuất văn bản nhanh, sao chép hoặc tải TXT.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC CHỌN FILE PDF SCAN -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn file PDF scan cần nhận dạng chữ</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ PDF · Tối đa 50MB/file · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả file PDF scan" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả file PDF vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang nạp sẵn tài liệu PDF mẫu để bạn thử nhận dạng chữ hoặc chọn file scan của bạn.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn file PDF
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng PDF mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- CẤU HÌNH OCR & KẾT QUẢ -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT CÀI ĐẶT -->
+      <section aria-labelledby="heading-settings" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-5">
+        <h2 id="heading-settings" class="text-base font-bold text-ink">2. Tuỳ chỉnh nhận dạng OCR</h2>
+
+        <div>
+          <label for="ocrLang" class="mb-1 block text-sm font-medium text-ink">Ngôn ngữ tài liệu</label>
+          <select id="ocrLang" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <option value="vie+eng">Tiếng Việt + Tiếng Anh (khuyên dùng)</option>
+            <option value="vie">Tiếng Việt</option>
+            <option value="eng">Tiếng Anh</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pageStart" class="mb-1 block text-sm font-medium text-ink">Từ trang</label>
+            <input id="pageStart" type="number" min="1" value="1" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+          </div>
+          <div>
+            <label for="pageEnd" class="mb-1 block text-sm font-medium text-ink">Đến trang</label>
+            <input id="pageEnd" type="number" min="1" value="1" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <div class="rounded-xl bg-slate-50 p-3.5">
+            <div class="text-xs text-slate-500">File đang chọn</div>
+            <div id="infoName" class="mt-1 truncate text-sm font-bold text-ink">tai-lieu-mau.pdf</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 p-3.5">
+              <div class="text-xs text-slate-500">Tổng số trang</div>
+              <div id="infoPages" class="mt-1 text-sm font-bold text-ink">1 trang</div>
+            </div>
+            <div class="rounded-xl bg-primary-soft p-3.5">
+              <div class="text-xs text-primary-ink">Dung lượng</div>
+              <div id="infoSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="runOcrBtn" type="button" class="flex-1 min-h-11 rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Bắt đầu nhận dạng OCR
+          </button>
+          <button id="cancelOcrBtn" type="button" disabled class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-sm font-semibold text-slate-500 hover:border-primary hover:text-ink disabled:opacity-50">
+            Dừng
+          </button>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-slate-50 p-3.5">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="progressLabel">Đang khởi tạo...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT VĂN BẢN TRÍCH XUẤT -->
+      <section aria-labelledby="heading-output" class="space-y-3 lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-output" class="text-base font-bold text-ink">3. Văn bản nhận dạng được</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="copyTextBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-xs font-semibold text-ink hover:border-primary">
+              Sao chép văn bản
+            </button>
+            <button id="downloadTxtBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-xs font-bold text-ink hover:bg-primary-hover">
+              Tải file .txt
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="ocrResultText" class="sr-only">Nội dung văn bản OCR</label>
+          <textarea id="ocrResultText" rows="15" aria-live="polite" placeholder="Văn bản nhận dạng từ PDF sẽ hiển thị tại đây..." class="w-full rounded-xl border border-neutral bg-white p-3.5 text-sm leading-relaxed text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="charWordStats">0 ký tự · 0 từ</span>
+          <span>Gợi ý: OCR hoạt động tốt nhất với ảnh scan rõ nét, thẳng trang.</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ OCR PDF ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+  const PDFJS_VERSION = '3.11.174';
+  const PDFJS_WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/legacy/build/pdf.worker.min.js`;
+
+  const state = {
+    pdfBytes: null,
+    fileName: 'tai-lieu-mau.pdf',
+    fileSize: 0,
+    pageCount: 1,
+    running: false,
+    cancelled: false,
+    workerReady: false,
+    workerBlobUrl: ''
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    ocrLang: document.getElementById('ocrLang'),
+    pageStart: document.getElementById('pageStart'),
+    pageEnd: document.getElementById('pageEnd'),
+    infoName: document.getElementById('infoName'),
+    infoPages: document.getElementById('infoPages'),
+    infoSize: document.getElementById('infoSize'),
+    runOcrBtn: document.getElementById('runOcrBtn'),
+    cancelOcrBtn: document.getElementById('cancelOcrBtn'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    progressPct: document.getElementById('progressPct'),
+    progressBar: document.getElementById('progressBar'),
+    ocrResultText: document.getElementById('ocrResultText'),
+    copyTextBtn: document.getElementById('copyTextBtn'),
+    downloadTxtBtn: document.getElementById('downloadTxtBtn'),
+    charWordStats: document.getElementById('charWordStats')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function updateStats() {
+    const text = els.ocrResultText.value || '';
+    const chars = text.length;
+    const trimmed = text.trim();
+    const words = trimmed ? trimmed.split(/\s+/u).length : 0;
+    els.charWordStats.textContent = `${chars.toLocaleString('vi-VN')} ký tự · ${words.toLocaleString('vi-VN')} từ`;
+  }
+
+  function updateFileInfo() {
+    els.infoName.textContent = state.fileName;
+    els.infoPages.textContent = `${state.pageCount.toLocaleString('vi-VN')} trang`;
+    els.infoSize.textContent = formatBytes(state.fileSize);
+    els.pageStart.max = String(state.pageCount);
+    els.pageEnd.max = String(state.pageCount);
+    if (Number(els.pageStart.value) > state.pageCount) els.pageStart.value = '1';
+    if (Number(els.pageEnd.value) > state.pageCount || Number(els.pageEnd.value) < 1) {
+      els.pageEnd.value = String(state.pageCount);
+    }
+  }
+
+  // Khởi tạo worker của pdf.js qua Blob URL để tránh lỗi cross-origin trong iframe sandbox
+  async function ensurePdfWorker() {
+    if (state.workerReady || typeof pdfjsLib === 'undefined') return;
+    if (!state.workerBlobUrl) {
+      const resp = await fetch(PDFJS_WORKER_URL);
+      if (!resp.ok) throw new Error('Không tải được worker pdf.js');
+      const code = await resp.text();
+      const blob = new Blob([code], { type: 'application/javascript' });
+      state.workerBlobUrl = URL.createObjectURL(blob);
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = state.workerBlobUrl;
+    state.workerReady = true;
+  }
+
+  // Tạo PDF mẫu dạng ảnh raster để người dùng có thể bấm chạy thử OCR ngay
+  function createSampleScanPdf() {
+    const c = document.createElement('canvas');
+    c.width = 900;
+    c.height = 520;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 900, 520);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 28px Arial, sans-serif';
+    ctx.fillText('TAI LIEU MAU OCR PDF', 60, 100);
+
+    ctx.font = '400 22px Arial, sans-serif';
+    ctx.fillText('Cong ty TNHH Golden Bee - Can Tho', 60, 155);
+    ctx.fillText('Ma hoa don: GB-2026-0089', 60, 200);
+    ctx.fillText('Tong thanh toan: 12.500.000 VND', 60, 245);
+    ctx.fillText('Bam "Bat dau nhan dang OCR" de trich xuat van ban.', 60, 315);
+
+    const jpgDataUrl = c.toDataURL('image/jpeg', 0.92);
+    const base64 = jpgDataUrl.split(',')[1] || '';
+    const bin = atob(base64);
+    const jpgBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) jpgBytes[i] = bin.charCodeAt(i);
+
+    // Đóng gói ảnh JPEG vào cấu trúc file PDF tối giản hợp lệ
+    const enc = new TextEncoder();
+    const parts = [];
+    const offsets = [0];
+    let pos = 0;
+
+    const pushStr = (s) => {
+      const b = enc.encode(s);
+      parts.push(b);
+      pos += b.length;
+    };
+    const pushBytes = (b) => {
+      parts.push(b);
+      pos += b.length;
+    };
+
+    pushStr('%PDF-1.4\n');
+    offsets[1] = pos;
+    pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    offsets[2] = pos;
+    pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+    offsets[3] = pos;
+    pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 344] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+
+    offsets[4] = pos;
+    pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width 900 /Height 520 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`);
+    pushBytes(jpgBytes);
+    pushStr('\nendstream\nendobj\n');
+
+    const streamCmd = 'q 595 0 0 344 0 0 cm /Im0 Do Q\n';
+    offsets[5] = pos;
+    pushStr(`5 0 obj\n<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`);
+
+    const xrefPos = pos;
+    pushStr('xref\n0 6\n');
+    pushStr('0000000000 65535 f \n');
+    for (let i = 1; i <= 5; i++) {
+      pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+    }
+    pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+    const totalLen = parts.reduce((acc, p) => acc + p.length, 0);
+    const out = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const p of parts) {
+      out.set(p, offset);
+      offset += p.length;
+    }
+
+    return {
+      bytes: out,
+      name: 'tai-lieu-mau.pdf',
+      size: out.byteLength,
+      pageCount: 1
+    };
+  }
+
+  async function loadPdfFile(file) {
+    showError('');
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      showError(`"${file.name}" không phải file PDF hợp lệ.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`);
+      return;
+    }
+
+    try {
+      await ensurePdfWorker();
+      const buf = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      const doc = await pdfjsLib.getDocument({ data: uint8.slice() }).promise;
+      state.pdfBytes = uint8;
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.pageCount = doc.numPages || 1;
+      els.pageStart.value = '1';
+      els.pageEnd.value = String(Math.min(state.pageCount, 3));
+      updateFileInfo();
+      showStatus(`Đã tải "${file.name}" (${state.pageCount} trang, ${formatBytes(file.size)}).`);
+    } catch (err) {
+      showError(`Không thể đọc file PDF "${file.name}". File có thể bị hỏng hoặc khoá mật khẩu.`);
+    }
+  }
+
+  function setProgress(label, pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    els.progressLabel.textContent = label;
+    els.progressPct.textContent = `${clamped}%`;
+    els.progressBar.style.width = `${clamped}%`;
+  }
+
+  async function runOcr() {
+    showError('');
+    if (state.running) return;
+    if (!state.pdfBytes) {
+      showError('Chưa có file PDF để nhận dạng chữ.');
+      return;
+    }
+    if (typeof pdfjsLib === 'undefined' || typeof Tesseract === 'undefined') {
+      showError('Thư viện đọc PDF hoặc OCR chưa tải xong. Vui lòng kiểm tra kết nối mạng và thử lại.');
+      return;
+    }
+
+    let startP = parseInt(els.pageStart.value, 10) || 1;
+    let endP = parseInt(els.pageEnd.value, 10) || state.pageCount;
+    startP = Math.max(1, Math.min(state.pageCount, startP));
+    endP = Math.max(startP, Math.min(state.pageCount, endP));
+    els.pageStart.value = String(startP);
+    els.pageEnd.value = String(endP);
+
+    const totalTargetPages = endP - startP + 1;
+    const lang = els.ocrLang.value || 'vie+eng';
+
+    state.running = true;
+    state.cancelled = false;
+    els.runOcrBtn.disabled = true;
+    els.cancelOcrBtn.disabled = false;
+    els.progressWrap.classList.remove('hidden');
+    setProgress('Đang chuẩn bị trình nhận dạng chữ...', 5);
+
+    let worker = null;
+    try {
+      await ensurePdfWorker();
+      const pdfDoc = await pdfjsLib.getDocument({ data: state.pdfBytes.slice() }).promise;
+
+      worker = await Tesseract.createWorker(lang, 1, {
+        logger: (m) => {
+          if (state.cancelled) return;
+          if (m.status === 'loading tesseract core' || m.status === 'initializing tesseract' || m.status === 'loading language traineddata') {
+            const subPct = Math.round((m.progress || 0) * 15);
+            setProgress(`Đang tải dữ liệu ngôn ngữ OCR (${lang})...`, 5 + subPct);
+          }
+        }
+      });
+
+      const collected = [];
+      const renderCanvas = document.createElement('canvas');
+      const renderCtx = renderCanvas.getContext('2d');
+
+      for (let idx = 0; idx < totalTargetPages; idx++) {
+        if (state.cancelled) break;
+        const pageNum = startP + idx;
+        const basePct = 20 + (idx / totalTargetPages) * 78;
+        setProgress(`Đang nhận dạng trang ${pageNum} (${idx + 1}/${totalTargetPages})...`, basePct);
+
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.8 });
+        renderCanvas.width = Math.round(viewport.width);
+        renderCanvas.height = Math.round(viewport.height);
+        renderCtx.clearRect(0, 0, renderCanvas.width, renderCanvas.height);
+
+        await page.render({ canvasContext: renderCtx, viewport }).promise;
+        if (state.cancelled) break;
+
+        const { data } = await worker.recognize(renderCanvas);
+        if (state.cancelled) break;
+
+        const cleanPageText = (data && data.text ? data.text : '').trim();
+        collected.push(`--- Trang ${pageNum} ---\n${cleanPageText || '(Không nhận dạng được chữ rõ ràng)'}`);
+      }
+
+      if (state.cancelled) {
+        if (collected.length) {
+          els.ocrResultText.value = collected.join('\n\n');
+          updateStats();
+        }
+        showStatus('Đã dừng quá trình nhận dạng OCR.');
+      } else {
+        els.ocrResultText.value = collected.join('\n\n');
+        updateStats();
+        setProgress('Hoàn tất nhận dạng OCR.', 100);
+        showStatus(`Đã nhận dạng xong từ trang ${startP} đến trang ${endP}.`);
+      }
+    } catch (err) {
+      if (!state.cancelled) {
+        showError('Có lỗi khi chạy OCR trên file PDF. Hãy thử chọn ít trang hơn hoặc kiểm tra file PDF.');
+      }
+    } finally {
+      if (worker) {
+        try { await worker.terminate(); } catch (e) {}
+      }
+      state.running = false;
+      els.runOcrBtn.disabled = false;
+      els.cancelOcrBtn.disabled = true;
+      setTimeout(() => {
+        els.progressWrap.classList.add('hidden');
+        els.progressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      loadPdfFile(e.target.files[0]);
+    }
+  });
+
+  els.sampleBtn.addEventListener('click', () => {
+    showError('');
+    const sample = createSampleScanPdf();
+    state.pdfBytes = sample.bytes;
+    state.fileName = sample.name;
+    state.fileSize = sample.size;
+    state.pageCount = sample.pageCount;
+    els.pageStart.value = '1';
+    els.pageEnd.value = '1';
+    updateFileInfo();
+    showStatus('Đã nạp lại file PDF mẫu.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      loadPdfFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  els.runOcrBtn.addEventListener('click', runOcr);
+
+  els.cancelOcrBtn.addEventListener('click', () => {
+    if (state.running) {
+      state.cancelled = true;
+      els.cancelOcrBtn.disabled = true;
+      showStatus('Đang dừng nhận dạng...');
+    }
+  });
+
+  els.ocrResultText.addEventListener('input', updateStats);
+
+  els.copyTextBtn.addEventListener('click', async () => {
+    const val = els.ocrResultText.value;
+    if (!val.trim()) {
+      showError('Chưa có văn bản để sao chép.');
+      return;
+    }
+    showError('');
+    const ok = await gbCopy(val);
+    showStatus(ok ? 'Đã sao chép toàn bộ văn bản nhận dạng.' : 'Không thể sao chép tự động.');
+  });
+
+  els.downloadTxtBtn.addEventListener('click', () => {
+    const val = els.ocrResultText.value;
+    if (!val.trim()) {
+      showError('Chưa có văn bản để tải file .txt.');
+      return;
+    }
+    showError('');
+    const base = state.fileName.replace(/\.pdf$/i, '');
+    gbDownload(val, `${base}-ocr.txt`, 'text/plain;charset=utf-8');
+    showStatus(`Đã tải file "${base}-ocr.txt".`);
+  });
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  (function init() {
+    const sample = createSampleScanPdf();
+    state.pdfBytes = sample.bytes;
+    state.fileName = sample.name;
+    state.fileSize = sample.size;
+    state.pageCount = sample.pageCount;
+    updateFileInfo();
+
+    els.ocrResultText.value = '--- Trang 1 (Ví dụ kết quả OCR) ---\nTAI LIEU MAU OCR PDF\nCong ty TNHH Golden Bee - Can Tho\nMa hoa don: GB-2026-0089\nTong thanh toan: 12.500.000 VND\n\nBạn có thể bấm "Bắt đầu nhận dạng OCR" để chạy trực tiếp trên file PDF mẫu hoặc chọn file PDF scan của bạn.';
+    updateStats();
+  })();
+</script>
+</body>
+</html>

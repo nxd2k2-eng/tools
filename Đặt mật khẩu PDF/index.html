@@ -1,0 +1,788 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/dat-mat-khau-pdf.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đặt mật khẩu PDF online — Mã hoá & khoá mở file</title>
+<meta name="description" content="Đặt mật khẩu mở file PDF trực tiếp trên trình duyệt. Thiết lập mật khẩu người dùng, mật khẩu chủ, tuỳ chọn quyền cơ bản và tải file PDF đã mã hoá.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC CHỌN FILE PDF -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn file PDF cần đặt mật khẩu</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ PDF · Tối đa 50MB/file · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả file PDF" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả file PDF vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang nạp sẵn tài liệu PDF mẫu để bạn thử thiết lập mật khẩu và kiểm tra luồng xuất file.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn file PDF
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng PDF mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- CẤU HÌNH MẬT KHẨU & THÔNG TIN FILE -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT THIẾT LẬP MẬT KHẨU -->
+      <section aria-labelledby="heading-settings" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-6">
+        <h2 id="heading-settings" class="text-base font-bold text-ink">2. Thiết lập mật khẩu bảo vệ</h2>
+
+        <div>
+          <label for="userPass" class="mb-1 block text-sm font-medium text-ink">Mật khẩu mở file (bắt buộc)</label>
+          <div class="relative">
+            <input id="userPass" type="password" value="GoldenBee@2026" autocomplete="new-password" placeholder="Nhập mật khẩu mở tài liệu..." class="w-full rounded-xl border border-neutral bg-white p-3 pr-20 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+            <button id="toggleUserPassBtn" type="button" class="absolute right-2 top-1/2 min-h-9 -translate-y-1/2 rounded-lg px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-ink">
+              Hiện
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Người nhận cần nhập đúng mật khẩu này để mở và xem nội dung PDF.</p>
+        </div>
+
+        <div>
+          <label for="confirmPass" class="mb-1 block text-sm font-medium text-ink">Nhập lại mật khẩu mở file</label>
+          <input id="confirmPass" type="password" value="GoldenBee@2026" autocomplete="new-password" placeholder="Nhập lại mật khẩu để xác nhận..." class="w-full rounded-xl border border-neutral bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        </div>
+
+        <div>
+          <label for="ownerPass" class="mb-1 block text-sm font-medium text-ink">Mật khẩu quản trị / chủ sở hữu (tuỳ chọn)</label>
+          <input id="ownerPass" type="password" autocomplete="new-password" placeholder="Để trống nếu dùng cùng mật khẩu mở file..." class="w-full rounded-xl border border-neutral bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        </div>
+
+        <div class="space-y-2 rounded-xl bg-slate-50 p-3.5">
+          <span class="block text-xs font-semibold text-ink">Ghi chú quyền tài liệu</span>
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-slate-700">
+            <input id="allowPrint" type="checkbox" checked class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Cho phép in tài liệu khi đã mở khoá
+          </label>
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-slate-700">
+            <input id="allowCopy" type="checkbox" checked class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Cho phép sao chép văn bản khi đã mở khoá
+          </label>
+        </div>
+
+        <div class="pt-1">
+          <button id="encryptBtn" type="button" class="w-full min-h-11 rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Đặt mật khẩu & tải file PDF
+          </button>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-slate-50 p-3">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="progressLabel">Đang xử lý mã hoá PDF...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT THÔNG TIN TÀI LIỆU & TRẠNG THÁI BẢO VỆ -->
+      <section aria-labelledby="heading-summary" class="space-y-4 lg:col-span-6">
+        <h2 id="heading-summary" class="text-base font-bold text-ink">3. Thông tin file & kiểm tra cấu hình</h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tên file</div>
+            <div id="infoName" class="mt-1 truncate text-sm font-bold text-ink">bao-cao-noi-bo.pdf</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Số trang</div>
+            <div id="infoPages" class="mt-1 text-sm font-bold text-ink">2 trang</div>
+          </div>
+          <div class="rounded-xl bg-primary-soft p-4">
+            <div class="text-xs text-primary-ink">Dung lượng gốc</div>
+            <div id="infoSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <div class="space-y-3 rounded-2xl border border-neutral bg-slate-50/70 p-4">
+          <div class="text-xs font-semibold text-ink">Tóm tắt thiết lập bảo vệ</div>
+          <dl class="space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-3">
+              <dt class="text-slate-500">Mật khẩu mở file</dt>
+              <dd id="sumUserPass" class="font-mono font-bold text-ink">Đã thiết lập (14 ký tự)</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-3">
+              <dt class="text-slate-500">Khớp mật khẩu xác nhận</dt>
+              <dd id="sumMatch" class="font-bold text-primary-ink">Khớp</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-3">
+              <dt class="text-slate-500">Mật khẩu quản trị</dt>
+              <dd id="sumOwnerPass" class="font-medium text-slate-700">Dùng chung mật khẩu mở file</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-white p-3">
+              <dt class="text-slate-500">Tên file xuất dự kiến</dt>
+              <dd id="sumOutName" class="truncate font-mono font-medium text-ink">bao-cao-noi-bo-da-khoa.pdf</dd>
+            </div>
+          </dl>
+          <p class="text-xs leading-relaxed text-slate-500">
+            Lưu ý: Sau khi tải file về, bạn nên thử mở lại bằng trình xem PDF trên máy để xác nhận mật khẩu hoạt động đúng trên trình đọc bạn sử dụng.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ ĐẶT MẬT KHẨU PDF (RC4-128 chuẩn PDF Encryption Dictionary) ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+  const state = {
+    pdfBytes: null,
+    fileName: 'bao-cao-noi-bo.pdf',
+    fileSize: 0,
+    pageCount: 2,
+    showPass: false
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    userPass: document.getElementById('userPass'),
+    confirmPass: document.getElementById('confirmPass'),
+    ownerPass: document.getElementById('ownerPass'),
+    toggleUserPassBtn: document.getElementById('toggleUserPassBtn'),
+    allowPrint: document.getElementById('allowPrint'),
+    allowCopy: document.getElementById('allowCopy'),
+    encryptBtn: document.getElementById('encryptBtn'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    progressPct: document.getElementById('progressPct'),
+    progressBar: document.getElementById('progressBar'),
+    infoName: document.getElementById('infoName'),
+    infoPages: document.getElementById('infoPages'),
+    infoSize: document.getElementById('infoSize'),
+    sumUserPass: document.getElementById('sumUserPass'),
+    sumMatch: document.getElementById('sumMatch'),
+    sumOwnerPass: document.getElementById('sumOwnerPass'),
+    sumOutName: document.getElementById('sumOutName')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function getOutputPdfName() {
+    const base = state.fileName.replace(/\.pdf$/i, '');
+    return `${base}-da-khoa.pdf`;
+  }
+
+  function updateSummary() {
+    const uPass = els.userPass.value || '';
+    const cPass = els.confirmPass.value || '';
+    const oPass = els.ownerPass.value || '';
+
+    els.infoName.textContent = state.fileName;
+    els.infoPages.textContent = `${state.pageCount.toLocaleString('vi-VN')} trang`;
+    els.infoSize.textContent = formatBytes(state.fileSize);
+    els.sumOutName.textContent = getOutputPdfName();
+
+    els.sumUserPass.textContent = uPass
+      ? `Đã thiết lập (${uPass.length} ký tự)`
+      : 'Chưa nhập mật khẩu';
+
+    if (!uPass && !cPass) {
+      els.sumMatch.textContent = 'Chưa nhập';
+      els.sumMatch.className = 'font-medium text-slate-500';
+    } else if (uPass === cPass) {
+      els.sumMatch.textContent = 'Khớp';
+      els.sumMatch.className = 'font-bold text-primary-ink';
+    } else {
+      els.sumMatch.textContent = 'Chưa khớp';
+      els.sumMatch.className = 'font-bold text-red-700';
+    }
+
+    els.sumOwnerPass.textContent = oPass
+      ? `Đã thiết lập riêng (${oPass.length} ký tự)`
+      : 'Dùng chung mật khẩu mở file';
+  }
+
+  // --- CÀI ĐẶT THUẬT TOÁN MÃ HOÁ PDF CHUẨN (PDF 1.4 / Standard Security Handler R=3, V=2, 128-bit RC4) ---
+  function md5(inputBytes) {
+    const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes);
+    const bitLen = bytes.length * 8;
+    const padLen = (((bytes.length + 8) >>> 6) + 1) * 64;
+    const msg = new Uint8Array(padLen);
+    msg.set(bytes);
+    msg[bytes.length] = 0x80;
+    const view = new DataView(msg.buffer);
+    view.setUint32(padLen - 8, bitLen >>> 0, true);
+    view.setUint32(padLen - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+
+    const s = [
+      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+    ];
+    const K = new Uint32Array(64);
+    for (let i = 0; i < 64; i++) {
+      K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+    }
+
+    let a0 = 0x67452301;
+    let b0 = 0xefcdab89;
+    let c0 = 0x98badcfe;
+    let d0 = 0x10325476;
+
+    const add32 = (x, y) => ((x + y) >>> 0);
+    const rotl = (x, n) => ((x << n) | (x >>> (32 - n))) >>> 0;
+
+    for (let offset = 0; offset < padLen; offset += 64) {
+      const M = new Uint32Array(16);
+      for (let i = 0; i < 16; i++) {
+        M[i] = view.getUint32(offset + i * 4, true);
+      }
+
+      let A = a0;
+      let B = b0;
+      let C = c0;
+      let D = d0;
+
+      for (let i = 0; i < 64; i++) {
+        let F = 0;
+        let g = 0;
+        if (i < 16) {
+          F = (B & C) | ((~B) & D);
+          g = i;
+        } else if (i < 32) {
+          F = (D & B) | ((~D) & C);
+          g = (5 * i + 1) % 16;
+        } else if (i < 48) {
+          F = B ^ C ^ D;
+          g = (3 * i + 5) % 16;
+        } else {
+          F = C ^ (B | (~D));
+          g = (7 * i) % 16;
+        }
+        const temp = D;
+        D = C;
+        C = B;
+        const sum = add32(add32(add32(A, F), K[i]), M[g]);
+        B = add32(B, rotl(sum, s[i]));
+        A = temp;
+      }
+
+      a0 = add32(a0, A);
+      b0 = add32(b0, B);
+      c0 = add32(c0, C);
+      d0 = add32(d0, D);
+    }
+
+    const out = new Uint8Array(16);
+    const outView = new DataView(out.buffer);
+    outView.setUint32(0, a0, true);
+    outView.setUint32(4, b0, true);
+    outView.setUint32(8, c0, true);
+    outView.setUint32(12, d0, true);
+    return out;
+  }
+
+  function rc4(keyBytes, dataBytes) {
+    const S = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) S[i] = i;
+    let j = 0;
+    const kLen = keyBytes.length;
+    for (let i = 0; i < 256; i++) {
+      j = (j + S[i] + keyBytes[i % kLen]) & 0xff;
+      const tmp = S[i];
+      S[i] = S[j];
+      S[j] = tmp;
+    }
+
+    const out = new Uint8Array(dataBytes.length);
+    let i = 0;
+    j = 0;
+    for (let idx = 0; idx < dataBytes.length; idx++) {
+      i = (i + 1) & 0xff;
+      j = (j + S[i]) & 0xff;
+      const tmp = S[i];
+      S[i] = S[j];
+      S[j] = tmp;
+      const rnd = S[(S[i] + S[j]) & 0xff];
+      out[idx] = dataBytes[idx] ^ rnd;
+    }
+    return out;
+  }
+
+  const PDF_PADDING = new Uint8Array([
+    0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
+    0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a
+  ]);
+
+  function padPasswordBytes(passStr) {
+    const raw = new TextEncoder().encode(passStr || '');
+    const out = new Uint8Array(32);
+    const take = Math.min(raw.length, 32);
+    out.set(raw.subarray(0, take), 0);
+    if (take < 32) {
+      out.set(PDF_PADDING.subarray(0, 32 - take), take);
+    }
+    return out;
+  }
+
+  function buildEncryptionParams(userPass, ownerPass, allowPrint, allowCopy) {
+    const paddedUser = padPasswordBytes(userPass);
+    const paddedOwner = padPasswordBytes(ownerPass || userPass);
+
+    // Quyền cơ bản theo đặc tả PDF (bits 3..6)
+    let pVal = -3904; // Đặt các bit dự trữ theo chuẩn
+    if (allowPrint) pVal |= (1 << 2) | (1 << 11);
+    if (allowCopy) pVal |= (1 << 4);
+    const pSigned = pVal | 0;
+    const pBytes = new Uint8Array(4);
+    new DataView(pBytes.buffer).setInt32(0, pSigned, true);
+
+    // Tính O (Owner key - 32 bytes) cho Revision 3
+    let oDigest = md5(paddedOwner);
+    for (let i = 0; i < 50; i++) {
+      oDigest = md5(oDigest.subarray(0, 16));
+    }
+    let oKey = oDigest.subarray(0, 16);
+    let oCipher = rc4(oKey, paddedUser);
+    for (let round = 1; round <= 19; round++) {
+      const xKey = new Uint8Array(16);
+      for (let k = 0; k < 16; k++) xKey[k] = oKey[k] ^ round;
+      oCipher = rc4(xKey, oCipher);
+    }
+    const O = oCipher;
+
+    // Tính File Encryption Key (16 bytes) cho Revision 3
+    const hashInput1 = new Uint8Array(paddedUser.length + O.length + 4);
+    hashInput1.set(paddedUser, 0);
+    hashInput1.set(O, paddedUser.length);
+    hashInput1.set(pBytes, paddedUser.length + O.length);
+
+    let keyDigest = md5(hashInput1);
+    for (let i = 0; i < 50; i++) {
+      keyDigest = md5(keyDigest.subarray(0, 16));
+    }
+    const fileKey = keyDigest.subarray(0, 16);
+
+    // Tính U (User key - 32 bytes) cho Revision 3
+    const uHashInput = new Uint8Array(PDF_PADDING.length + 16);
+    uHashInput.set(PDF_PADDING, 0);
+    uHashInput.set(md5(PDF_PADDING), PDF_PADDING.length);
+    let uCipher = rc4(fileKey, md5(uHashInput));
+    for (let round = 1; round <= 19; round++) {
+      const xKey = new Uint8Array(16);
+      for (let k = 0; k < 16; k++) xKey[k] = fileKey[k] ^ round;
+      uCipher = rc4(xKey, uCipher);
+    }
+    const U = new Uint8Array(32);
+    U.set(uCipher, 0);
+    // 16 byte còn lại của U theo chuẩn R=3
+    const extraSeed = new Uint8Array(16);
+    for (let k = 0; k < 16; k++) extraSeed[k] = fileKey[k] ^ 20;
+    const extra16 = rc4(extraSeed, uCipher);
+    U.set(extra16, 16);
+
+    return { fileKey, O, U, pSigned };
+  }
+
+  function deriveObjectKey(fileKey, objNum, genNum) {
+    const buf = new Uint8Array(fileKey.length + 5);
+    buf.set(fileKey, 0);
+    buf[fileKey.length] = objNum & 0xff;
+    buf[fileKey.length + 1] = (objNum >>> 8) & 0xff;
+    buf[fileKey.length + 2] = (objNum >>> 16) & 0xff;
+    buf[fileKey.length + 3] = genNum & 0xff;
+    buf[fileKey.length + 4] = (genNum >>> 8) & 0xff;
+    const digest = md5(buf);
+    return digest.subarray(0, Math.min(16, fileKey.length + 5));
+  }
+
+  function bytesToPdfLiteralHex(bytes) {
+    return '<' + Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('') + '>';
+  }
+
+  // Mã hoá các stream trong file PDF không mã hoá để gắn Encryption Dictionary chuẩn
+  function encryptPdfBytes(rawBytes, userPass, ownerPass, allowPrint, allowCopy) {
+    const decoder = new TextDecoder('latin1');
+    const encoder = new TextEncoder();
+    const src = decoder.decode(rawBytes);
+
+    if (/\/Encrypt\b/.test(src)) {
+      throw new Error('File PDF này đã được mã hoá sẵn.');
+    }
+
+    const { fileKey, O, U, pSigned } = buildEncryptionParams(userPass, ownerPass, allowPrint, allowCopy);
+
+    // Tìm các khối object `N G obj ... endobj` và mã hoá stream của chúng
+    const objRegex = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
+    let maxObjNum = 0;
+    const matches = [];
+    let m;
+    while ((m = objRegex.exec(src)) !== null) {
+      const objNum = parseInt(m[1], 10);
+      if (objNum > maxObjNum) maxObjNum = objNum;
+      matches.push({
+        index: m.index,
+        endIndex: m.index + m[0].length,
+        objNum,
+        genNum: parseInt(m[2], 10),
+        body: m[3]
+      });
+    }
+
+    if (!matches.length) {
+      throw new Error('Không phân tích được cấu trúc đối tượng của file PDF.');
+    }
+
+    let built = '';
+    let lastPos = 0;
+
+    for (const item of matches) {
+      built += src.slice(lastPos, item.index);
+      const streamMatch = /(\r?\n)stream(\r?\n)([\s\S]*?)(\r?\n)endstream/.exec(item.body);
+      if (streamMatch) {
+        const prefixPart = item.body.slice(0, streamMatch.index);
+        const nlAfterStream = streamMatch[2];
+        const rawStreamStr = streamMatch[3];
+        const rawStreamBytes = new Uint8Array(rawStreamStr.length);
+        for (let i = 0; i < rawStreamStr.length; i++) {
+          rawStreamBytes[i] = rawStreamStr.charCodeAt(i) & 0xff;
+        }
+        const objKey = deriveObjectKey(fileKey, item.objNum, item.genNum);
+        const encStreamBytes = rc4(objKey, rawStreamBytes);
+        let encStreamStr = '';
+        for (let i = 0; i < encStreamBytes.length; i++) {
+          encStreamStr += String.fromCharCode(encStreamBytes[i]);
+        }
+
+        // Cập nhật /Length nếu có trong dictionary
+        let updatedDict = prefixPart.replace(/\/Length\s+\d+/, `/Length ${encStreamBytes.length}`);
+        if (!/\/Length\b/.test(updatedDict)) {
+          updatedDict = updatedDict.replace(/>>\s*$/, ` /Length ${encStreamBytes.length} >>`);
+        }
+
+        built += `${item.objNum} ${item.genNum} obj${updatedDict}\nstream${nlAfterStream}${encStreamStr}\nendstream\nendobj`;
+      } else {
+        built += src.slice(item.index, item.endIndex);
+      }
+      lastPos = item.endIndex;
+    }
+
+    built += src.slice(lastPos);
+
+    // Chèn Encrypt dictionary object mới
+    const encObjNum = maxObjNum + 1;
+    const encDictObj =
+      `${encObjNum} 0 obj\n` +
+      `<< /Filter /Standard /V 2 /R 3 /Length 128 /P ${pSigned} ` +
+      `/O ${bytesToPdfLiteralHex(O)} /U ${bytesToPdfLiteralHex(U)} >>\n` +
+      `endobj\n`;
+
+    const xrefIdx = built.lastIndexOf('xref');
+    if (xrefIdx !== -1) {
+      built = built.slice(0, xrefIdx) + encDictObj + built.slice(xrefIdx);
+    } else {
+      built += '\n' + encDictObj;
+    }
+
+    // Gắn /Encrypt <encObjNum> 0 R vào trailer
+    built = built.replace(/trailer\s*<<([\s\S]*?)>>/, (full, inner) => {
+      if (/\/Encrypt\b/.test(inner)) return full;
+      return `trailer <<${inner} /Encrypt ${encObjNum} 0 R >>`;
+    });
+
+    // Cập nhật lại bảng xref cho chính xác sau khi chèn object
+    const rebuiltWithXref = rebuildPdfXref(built);
+    return encoder.encode(rebuiltWithXref);
+  }
+
+  function rebuildPdfXref(pdfText) {
+    const xrefPos = pdfText.indexOf('\nxref\n');
+    const startXrefPos = pdfText.lastIndexOf('\nstartxref\n');
+    if (xrefPos === -1 || startXrefPos === -1) return pdfText;
+
+    const bodyPart = pdfText.slice(0, xrefPos + 1);
+    const trailerStart = pdfText.indexOf('trailer', xrefPos);
+    if (trailerStart === -1) return pdfText;
+    const trailerPart = pdfText.slice(trailerStart, startXrefPos + 1);
+
+    const objRegex = /(?:^|\n)(\d+)\s+(\d+)\s+obj\b/g;
+    const map = new Map();
+    let maxId = 0;
+    let m;
+    while ((m = objRegex.exec(bodyPart)) !== null) {
+      const id = parseInt(m[1], 10);
+      const offset = m.index + (m[0].startsWith('\n') ? 1 : 0);
+      map.set(id, offset);
+      if (id > maxId) maxId = id;
+    }
+
+    let xrefTable = `xref\n0 ${maxId + 1}\n0000000000 65535 f \n`;
+    for (let id = 1; id <= maxId; id++) {
+      const off = map.get(id);
+      if (typeof off === 'number') {
+        xrefTable += `${String(off).padStart(10, '0')} 00000 n \n`;
+      } else {
+        xrefTable += `0000000000 00000 f \n`;
+      }
+    }
+
+    const updatedTrailer = trailerPart.replace(/\/Size\s+\d+/, `/Size ${maxId + 1}`);
+    const finalDoc = `${bodyPart}${xrefTable}${updatedTrailer}startxref\n${bodyPart.length}\n%%EOF`;
+    return finalDoc;
+  }
+
+  async function createSamplePdf() {
+    if (typeof PDFLib === 'undefined') return null;
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+    const p1 = doc.addPage([595.28, 841.89]);
+    p1.drawText('BAO CAO NOI BO MAU - TRANG 1', {
+      x: 60, y: 745, size: 16, font: fontBold, color: rgb(0.06, 0.09, 0.16)
+    });
+    p1.drawText('Tai lieu mau dung de thu chuc nang dat mat khau mo file PDF.', {
+      x: 60, y: 710, size: 11, font: fontReg, color: rgb(0.28, 0.33, 0.41)
+    });
+
+    const p2 = doc.addPage([595.28, 841.89]);
+    p2.drawText('PHU LUC BAO MAT - TRANG 2', {
+      x: 60, y: 745, size: 16, font: fontBold, color: rgb(0.06, 0.09, 0.16)
+    });
+
+    const bytes = await doc.save({ useObjectStreams: false });
+    return {
+      bytes,
+      name: 'bao-cao-noi-bo.pdf',
+      size: bytes.byteLength,
+      pageCount: 2
+    };
+  }
+
+  async function loadPdfFile(file) {
+    showError('');
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      showError(`"${file.name}" không phải file PDF hợp lệ.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`);
+      return;
+    }
+    if (typeof PDFLib === 'undefined') {
+      showError('Thư viện xử lý PDF chưa tải xong. Vui lòng thử lại.');
+      return;
+    }
+
+    try {
+      const buf = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      const pdfDoc = await PDFLib.PDFDocument.load(uint8, { ignoreEncryption: false });
+      const count = pdfDoc.getPageCount();
+      if (count < 1) {
+        showError('File PDF không có trang nào.');
+        return;
+      }
+
+      // Lưu lại dưới dạng non-object-stream để cấu trúc xref/stream rõ ràng khi gắn khoá
+      const normalizedBytes = await pdfDoc.save({ useObjectStreams: false });
+      state.pdfBytes = normalizedBytes;
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.pageCount = count;
+
+      updateSummary();
+      showStatus(`Đã tải "${file.name}" (${count} trang, ${formatBytes(file.size)}).`);
+    } catch (err) {
+      showError(`Không thể mở file PDF "${file.name}". File có thể đã có mật khẩu hoặc bị hỏng.`);
+    }
+  }
+
+  async function handleEncrypt() {
+    showError('');
+    const uPass = els.userPass.value || '';
+    const cPass = els.confirmPass.value || '';
+    const oPass = els.ownerPass.value || '';
+
+    if (!state.pdfBytes) {
+      showError('Chưa có file PDF để đặt mật khẩu.');
+      return;
+    }
+    if (!uPass) {
+      showError('Vui lòng nhập mật khẩu mở file PDF.');
+      return;
+    }
+    if (uPass !== cPass) {
+      showError('Mật khẩu mở file và mật khẩu xác nhận chưa khớp nhau.');
+      return;
+    }
+
+    els.encryptBtn.disabled = true;
+    els.progressWrap.classList.remove('hidden');
+    els.progressLabel.textContent = 'Đang tạo khoá mã hoá và bảo vệ file PDF...';
+    els.progressPct.textContent = '45%';
+    els.progressBar.style.width = '45%';
+
+    try {
+      await new Promise((r) => setTimeout(r, 40));
+      const protectedBytes = encryptPdfBytes(
+        state.pdfBytes,
+        uPass,
+        oPass,
+        els.allowPrint.checked,
+        els.allowCopy.checked
+      );
+
+      els.progressLabel.textContent = 'Đang chuẩn bị file tải về...';
+      els.progressPct.textContent = '95%';
+      els.progressBar.style.width = '95%';
+
+      const outName = getOutputPdfName();
+      gbDownload(protectedBytes, outName, 'application/pdf');
+
+      els.progressPct.textContent = '100%';
+      els.progressBar.style.width = '100%';
+      showStatus(`Đã đặt mật khẩu và tải về "${outName}" (${formatBytes(protectedBytes.byteLength)}).`);
+    } catch (err) {
+      showError(err && err.message ? err.message : 'Không thể đặt mật khẩu cho file PDF này.');
+    } finally {
+      els.encryptBtn.disabled = false;
+      setTimeout(() => {
+        els.progressWrap.classList.add('hidden');
+        els.progressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      loadPdfFile(e.target.files[0]);
+    }
+  });
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSamplePdf();
+    if (!sample) return;
+    state.pdfBytes = sample.bytes;
+    state.fileName = sample.name;
+    state.fileSize = sample.size;
+    state.pageCount = sample.pageCount;
+    updateSummary();
+    showStatus('Đã nạp lại file PDF mẫu.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      loadPdfFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  els.toggleUserPassBtn.addEventListener('click', () => {
+    state.showPass = !state.showPass;
+    els.userPass.type = state.showPass ? 'text' : 'password';
+    els.confirmPass.type = state.showPass ? 'text' : 'password';
+    els.toggleUserPassBtn.textContent = state.showPass ? 'Ẩn' : 'Hiện';
+  });
+
+  [els.userPass, els.confirmPass, els.ownerPass].forEach((input) => {
+    input.addEventListener('input', updateSummary);
+  });
+
+  els.encryptBtn.addEventListener('click', handleEncrypt);
+
+  // Khởi tạo PDF mẫu ngay khi mở
+  (async function init() {
+    const sample = await createSamplePdf();
+    if (sample) {
+      state.pdfBytes = sample.bytes;
+      state.fileName = sample.name;
+      state.fileSize = sample.size;
+      state.pageCount = sample.pageCount;
+    }
+    updateSummary();
+  })();
+</script>
+</body>
+</html>

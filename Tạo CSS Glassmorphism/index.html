@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/tao-css-glassmorphism.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo CSS Glassmorphism - Giao diện kính mờ đẹp mắt</title>
+<meta name="description" content="Tạo giao diện kính mờ (Glassmorphism) với công cụ CSS trực tuyến, dễ dàng tùy chỉnh hiệu ứng và xuất mã CSS chuẩn để dùng ngay.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  #glass-preview {
+    width: 100%;
+    height: 160px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary-ink);
+    font-weight: 600;
+    font-size: 1.25rem;
+    user-select: none;
+    text-align: center;
+    padding: 1.5rem;
+    margin-top: 1rem;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-4xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Tạo CSS Glassmorphism (Giao diện kính mờ)</h2>
+
+  <section class="space-y-4 max-w-md mb-6">
+    <label for="bg-color" class="block font-semibold">Màu nền (rgba)</label>
+    <input type="color" id="bg-color" class="w-20 h-10 rounded-lg border border-neutral p-0" value="#ffffff" aria-label="Chọn màu nền cho kính mờ" />
+
+    <label for="bg-opacity" class="block font-semibold">Độ mờ nền (%)</label>
+    <input type="range" id="bg-opacity" min="0" max="100" value="10" class="w-full" aria-label="Độ mờ nền" />
+
+    <label for="blur-radius" class="block font-semibold">Bán kính làm mờ (px)</label>
+    <input type="number" id="blur-radius" min="0" max="50" value="10" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60" aria-label="Bán kính làm mờ" />
+
+    <label for="border-opacity" class="block font-semibold">Độ mờ viền (%)</label>
+    <input type="range" id="border-opacity" min="0" max="100" value="18" class="w-full" aria-label="Độ mờ viền" />
+  </section>
+
+  <section>
+    <button type="button" id="btn-update" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Cập nhật giao diện kính mờ">Cập nhật</button>
+  </section>
+
+  <section class="mt-6">
+    <h3 class="font-semibold mb-3">Xem trước hiệu ứng Glassmorphism</h3>
+    <div id="glass-preview">Giao diện kính mờ mẫu</div>
+  </section>
+
+  <section class="mt-6 max-w-md">
+    <h3 class="font-semibold mb-2">Mã CSS Glassmorphism</h3>
+    <pre id="css-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:120px;">
+background: rgba(255, 255, 255, 0.1);
+backdrop-filter: blur(10px);
+-webkit-backdrop-filter: blur(10px);
+border: 1px solid rgba(255, 255, 255, 0.18);
+box-shadow: 0 4px 30px rgba(0,0,0,0.1);
+border-radius: 16px;
+    </pre>
+    <button type="button" id="btn-copy" class="mt-4 min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép mã CSS kính mờ">Sao chép CSS</button>
+  </section>
+</main>
+
+<script>
+  const bgColorInput = document.getElementById('bg-color');
+  const bgOpacityInput = document.getElementById('bg-opacity');
+  const blurRadiusInput = document.getElementById('blur-radius');
+  const borderOpacityInput = document.getElementById('border-opacity');
+  const btnUpdate = document.getElementById('btn-update');
+  const glassPreview = document.getElementById('glass-preview');
+  const cssOutput = document.getElementById('css-output');
+  const btnCopy = document.getElementById('btn-copy');
+
+  function hexToRgb(hex) {
+    hex = hex.replace(/^#/, '');
+    if(hex.length === 3) {
+      hex = hex.split('').map(ch => ch+ch).join('');
+    }
+    var num = parseInt(hex, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  function updateGlassmorphism() {
+    const rgb = hexToRgb(bgColorInput.value);
+    const bgOpacity = bgOpacityInput.value / 100;
+    const blur = blurRadiusInput.value;
+    const borderOpacity = borderOpacityInput.value / 100;
+
+    const background = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${bgOpacity.toFixed(2)})`;
+    const border = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${borderOpacity.toFixed(2)})`;
+    const backdropBlur = `blur(${blur}px)`;
+    const boxShadow = `0 4px 30px rgba(0,0,0,0.1)`;
+    const borderRadius = `16px`;
+
+    glassPreview.style.background = background;
+    glassPreview.style.backdropFilter = backdropBlur;
+    glassPreview.style.webkitBackdropFilter = backdropBlur;
+    glassPreview.style.border = `1px solid ${border}`;
+    glassPreview.style.boxShadow = boxShadow;
+    glassPreview.style.borderRadius = borderRadius;
+
+    const css = `background: ${background};
+backdrop-filter: ${backdropBlur};
+-webkit-backdrop-filter: ${backdropBlur};
+border: 1px solid ${border};
+box-shadow: ${boxShadow};
+border-radius: ${borderRadius};`;
+
+    cssOutput.textContent = css;
+  }
+
+  btnUpdate.addEventListener('click', updateGlassmorphism);
+
+  btnCopy.addEventListener('click', async () => {
+    const text = cssOutput.textContent.trim();
+    if(!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Đã sao chép mã CSS kính mờ vào clipboard.');
+    } catch {
+      alert('Không thể sao chép, vui lòng sao chép thủ công.');
+    }
+  });
+
+  window.addEventListener('load', updateGlassmorphism);
+</script>
+</body>
+</html>

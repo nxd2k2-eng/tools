@@ -1,0 +1,591 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/image-tools/lay-ma-mau-tu-anh.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lấy mã màu từ ảnh online — Mã HEX, RGB, HSL</title>
+<meta name="description" content="Lấy mã màu HEX, RGB, HSL trực tiếp từ ảnh JPG, PNG, WebP trên trình duyệt. Click hoặc chạm chọn điểm ảnh, kính lúp phóng to và sao chép nhanh.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC TẢI ẢNH -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn ảnh để lấy mã màu</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ JPG, PNG, WebP · Tối đa 50MB/ảnh · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả ảnh" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả ảnh vào đây hoặc chọn file từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang hiển thị bảng màu mẫu để bạn bấm hoặc di chuột lấy mã màu ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn ảnh
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng ảnh mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- KHU VỰC CHỌN ĐIỂM ẢNH & MÃ MÀU -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT ẢNH & KÍNH LÚP -->
+      <section aria-labelledby="heading-canvas" class="space-y-3 lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-canvas" class="text-base font-bold text-ink">2. Click hoặc chạm vào điểm ảnh</h2>
+          <span id="coordInfo" class="text-xs text-slate-500">Toạ độ: (420, 220)</span>
+        </div>
+
+        <div class="overflow-hidden rounded-2xl border border-neutral bg-slate-100 p-3">
+          <div class="flex min-h-[260px] items-center justify-center">
+            <canvas id="imageCanvas" class="max-h-[440px] max-w-full cursor-crosshair touch-none rounded-lg bg-white shadow-sm"></canvas>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral bg-slate-50 p-3">
+          <div class="flex items-center gap-3">
+            <canvas id="loupeCanvas" width="96" height="96" aria-label="Kính lúp phóng to điểm ảnh" class="h-16 w-16 rounded-xl border border-neutral bg-white"></canvas>
+            <div>
+              <div class="text-xs font-semibold text-ink">Kính lúp điểm ảnh</div>
+              <div class="text-xs text-slate-500">Di chuột để soi chi tiết, click/chạm để ghim màu.</div>
+            </div>
+          </div>
+          <div class="text-right text-xs text-slate-500">
+            <div>Ảnh: <span id="imgMetaName" class="font-medium text-ink">bang-mau-thuong-hieu.png</span></div>
+            <div>Kích thước: <span id="imgMetaDims" class="font-medium text-ink">800 × 460 px</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT MÃ MÀU ĐANG CHỌN & LỊCH SỬ -->
+      <section aria-labelledby="heading-codes" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-5">
+        <h2 id="heading-codes" class="text-base font-bold text-ink">3. Mã màu đang chọn</h2>
+
+        <div class="flex items-center gap-4 rounded-xl bg-primary-soft p-4">
+          <div id="swatchPreview" class="h-16 w-16 shrink-0 rounded-xl border border-neutral shadow-inner" style="background-color: #fdca1e;"></div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-primary-ink">Màu hiện tại</div>
+            <div id="swatchTitle" class="truncate text-lg font-bold text-ink">#FDCA1E</div>
+            <div id="swatchSub" class="text-xs text-slate-600">rgb(253, 202, 30)</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- HEX -->
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <div class="min-w-0">
+              <div class="text-xs text-slate-500">HEX</div>
+              <div id="valHex" class="truncate font-mono text-sm font-bold text-ink">#FDCA1E</div>
+            </div>
+            <button type="button" data-copy="hex" class="copy-code-btn min-h-11 shrink-0 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+              Sao chép
+            </button>
+          </div>
+
+          <!-- RGB -->
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <div class="min-w-0">
+              <div class="text-xs text-slate-500">RGB</div>
+              <div id="valRgb" class="truncate font-mono text-sm font-bold text-ink">rgb(253, 202, 30)</div>
+            </div>
+            <button type="button" data-copy="rgb" class="copy-code-btn min-h-11 shrink-0 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+              Sao chép
+            </button>
+          </div>
+
+          <!-- HSL -->
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <div class="min-w-0">
+              <div class="text-xs text-slate-500">HSL</div>
+              <div id="valHsl" class="truncate font-mono text-sm font-bold text-ink">hsl(46°, 98%, 55%)</div>
+            </div>
+            <button type="button" data-copy="hsl" class="copy-code-btn min-h-11 shrink-0 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+              Sao chép
+            </button>
+          </div>
+        </div>
+
+        <!-- MÀU ĐÃ LẤY GẦN ĐÂY -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-ink">Màu đã chọn (<span id="historyCount">1</span>)</span>
+            <button id="clearHistoryBtn" type="button" class="min-h-11 rounded-xl border border-neutral px-3 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+              Xoá lịch sử
+            </button>
+          </div>
+          <div id="historyList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ LẤY MÃ MÀU TỪ ẢNH ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  const state = {
+    img: null,
+    fileName: 'bang-mau-thuong-hieu.png',
+    imgWidth: 800,
+    imgHeight: 460,
+    currentColor: { r: 253, g: 202, b: 30, x: 420, y: 220 },
+    history: [] // mảng { r, g, b, hex }
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    coordInfo: document.getElementById('coordInfo'),
+    imageCanvas: document.getElementById('imageCanvas'),
+    loupeCanvas: document.getElementById('loupeCanvas'),
+    imgMetaName: document.getElementById('imgMetaName'),
+    imgMetaDims: document.getElementById('imgMetaDims'),
+    swatchPreview: document.getElementById('swatchPreview'),
+    swatchTitle: document.getElementById('swatchTitle'),
+    swatchSub: document.getElementById('swatchSub'),
+    valHex: document.getElementById('valHex'),
+    valRgb: document.getElementById('valRgb'),
+    valHsl: document.getElementById('valHsl'),
+    historyCount: document.getElementById('historyCount'),
+    clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+    historyList: document.getElementById('historyList'),
+    copyBtns: document.querySelectorAll('.copy-code-btn')
+  };
+
+  // Canvas ẩn lưu ảnh gốc thuần tuý (không vẽ dấu chấm/viền) để đọc pixel chính xác
+  const sourceCanvas = document.createElement('canvas');
+  const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function rgbToHex(r, g, b) {
+    const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const delta = max - min;
+    let h = 0;
+    const l = (max + min) / 2;
+    let s = 0;
+
+    if (delta !== 0) {
+      s = delta / (1 - Math.abs(2 * l - 1));
+      if (max === rn) {
+        h = ((gn - bn) / delta) % 6;
+      } else if (max === gn) {
+        h = (bn - rn) / delta + 2;
+      } else {
+        h = (rn - gn) / delta + 4;
+      }
+      h = Math.round(h * 60);
+      if (h < 0) h += 360;
+    }
+
+    return {
+      h,
+      s: Math.round(s * 100),
+      l: Math.round(l * 100)
+    };
+  }
+
+  function formatColorStrings(r, g, b) {
+    const hex = rgbToHex(r, g, b);
+    const rgb = `rgb(${r}, ${g}, ${b})`;
+    const hslObj = rgbToHsl(r, g, b);
+    const hsl = `hsl(${hslObj.h}°, ${hslObj.s}%, ${hslObj.l}%)`;
+    return { hex, rgb, hsl };
+  }
+
+  function updateColorDisplay(color, addToHistory) {
+    state.currentColor = color;
+    const { hex, rgb, hsl } = formatColorStrings(color.r, color.g, color.b);
+
+    els.coordInfo.textContent = `Toạ độ: (${color.x}, ${color.y})`;
+    els.swatchPreview.style.backgroundColor = hex;
+    els.swatchTitle.textContent = hex;
+    els.swatchSub.textContent = rgb;
+    els.valHex.textContent = hex;
+    els.valRgb.textContent = rgb;
+    els.valHsl.textContent = hsl;
+
+    if (addToHistory) {
+      const existsIdx = state.history.findIndex((item) => item.hex === hex);
+      if (existsIdx !== -1) {
+        state.history.splice(existsIdx, 1);
+      }
+      state.history.unshift({ r: color.r, g: color.g, b: color.b, hex });
+      if (state.history.length > 16) {
+        state.history.length = 16;
+      }
+      renderHistory();
+    }
+
+    renderImageCanvas();
+    renderLoupe(color.x, color.y);
+  }
+
+  function renderHistory() {
+    els.historyCount.textContent = String(state.history.length);
+    els.historyList.innerHTML = '';
+
+    state.history.forEach((entry) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = `Chọn lại màu ${entry.hex}`;
+      btn.setAttribute('aria-label', `Chọn màu ${entry.hex}`);
+      btn.className = 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-neutral bg-white px-2.5 text-xs font-medium text-ink hover:border-primary';
+
+      const dot = document.createElement('span');
+      dot.className = 'h-4 w-4 rounded-full border border-neutral';
+      dot.style.backgroundColor = entry.hex;
+
+      const label = document.createElement('span');
+      label.className = 'font-mono';
+      label.textContent = entry.hex;
+
+      btn.appendChild(dot);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => {
+        updateColorDisplay({
+          r: entry.r,
+          g: entry.g,
+          b: entry.b,
+          x: state.currentColor.x,
+          y: state.currentColor.y
+        }, false);
+        showStatus(`Đã chọn màu ${entry.hex}`);
+      });
+
+      els.historyList.appendChild(btn);
+    });
+  }
+
+  function renderImageCanvas() {
+    if (!state.img) return;
+    const w = state.imgWidth;
+    const h = state.imgHeight;
+    els.imageCanvas.width = w;
+    els.imageCanvas.height = h;
+    const ctx = els.imageCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(sourceCanvas, 0, 0, w, h);
+
+    // Đánh dấu điểm đang chọn
+    const { x, y } = state.currentColor;
+    if (x >= 0 && x < w && y >= 0 && y < h) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x + 0.5, y + 0.5, Math.max(6, Math.round(Math.min(w, h) * 0.015)), 0, Math.PI * 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x + 0.5, y + 0.5, Math.max(4, Math.round(Math.min(w, h) * 0.01)), 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function renderLoupe(px, py) {
+    const lCanvas = els.loupeCanvas;
+    const lCtx = lCanvas.getContext('2d');
+    const size = lCanvas.width;
+    lCtx.clearRect(0, 0, size, size);
+    if (!state.img) return;
+
+    const patch = 11; // 11x11 điểm ảnh quanh vị trí con trỏ
+    const half = Math.floor(patch / 2);
+    const sx = px - half;
+    const sy = py - half;
+
+    lCtx.save();
+    lCtx.imageSmoothingEnabled = false;
+    // Vẽ từng ô điểm ảnh để xử lý cả vùng ngoài biên ảnh
+    const cell = size / patch;
+    for (let dy = 0; dy < patch; dy++) {
+      for (let dx = 0; dx < patch; dx++) {
+        const ix = sx + dx;
+        const iy = sy + dy;
+        if (ix >= 0 && ix < state.imgWidth && iy >= 0 && iy < state.imgHeight) {
+          const d = sourceCtx.getImageData(ix, iy, 1, 1).data;
+          lCtx.fillStyle = `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+        } else {
+          lCtx.fillStyle = '#e2e8f0';
+        }
+        lCtx.fillRect(dx * cell, dy * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+
+    // Khung ô trung tâm
+    const centerBox = size / patch;
+    const centerOffset = half * cell;
+    lCtx.strokeStyle = '#fdca1e';
+    lCtx.lineWidth = 2;
+    lCtx.strokeRect(centerOffset, centerOffset, centerBox, centerBox);
+    lCtx.restore();
+  }
+
+  function getImagePixelFromEvent(e) {
+    const rect = els.imageCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    const x = Math.max(0, Math.min(state.imgWidth - 1, Math.floor(nx * state.imgWidth)));
+    const y = Math.max(0, Math.min(state.imgHeight - 1, Math.floor(ny * state.imgHeight)));
+    const pixel = sourceCtx.getImageData(x, y, 1, 1).data;
+    return { r: pixel[0], g: pixel[1], b: pixel[2], x, y };
+  }
+
+  function applyLoadedImage(img, name, width, height) {
+    state.img = img;
+    state.fileName = name;
+    state.imgWidth = width;
+    state.imgHeight = height;
+
+    sourceCanvas.width = width;
+    sourceCanvas.height = height;
+    sourceCtx.clearRect(0, 0, width, height);
+    sourceCtx.drawImage(img, 0, 0, width, height);
+
+    els.imgMetaName.textContent = name;
+    els.imgMetaDims.textContent = `${width.toLocaleString('vi-VN')} × ${height.toLocaleString('vi-VN')} px`;
+
+    const initX = Math.min(width - 1, Math.floor(width * 0.525));
+    const initY = Math.min(height - 1, Math.floor(height * 0.48));
+    const p = sourceCtx.getImageData(initX, initY, 1, 1).data;
+    updateColorDisplay({ r: p[0], g: p[1], b: p[2], x: initX, y: initY }, true);
+  }
+
+  function createSampleImage() {
+    return new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 460;
+      const ctx = c.getContext('2d');
+
+      const swatches = [
+        { hex: '#fdca1e', name: 'Vàng Golden Bee' },
+        { hex: '#0f172a', name: 'Xanh than đậm' },
+        { hex: '#0ea5e9', name: 'Xanh bầu trời' },
+        { hex: '#10b981', name: 'Xanh ngọc' },
+        { hex: '#f43f5e', name: 'Đỏ san hô' },
+        { hex: '#8b5cf6', name: 'Tím hiện đại' }
+      ];
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 800, 460);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 22px Roboto, sans-serif';
+      ctx.fillText('BẢNG MÀU MẪU — CHẠM HOẶC CLICK VÀO TỪNG Ô MÀU', 32, 46);
+
+      const cols = 3;
+      const cardW = 230;
+      const cardH = 165;
+      const gapX = 23;
+      const gapY = 22;
+
+      swatches.forEach((sw, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = 32 + col * (cardW + gapX);
+        const y = 74 + row * (cardH + gapY);
+
+        ctx.fillStyle = sw.hex;
+        ctx.fillRect(x, y, cardW, 118);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y + 118, cardW, 47);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 15px Roboto, sans-serif';
+        ctx.fillText(`${sw.hex.toUpperCase()} · ${sw.name}`, x + 12, y + 146);
+      });
+
+      const url = c.toDataURL('image/png');
+      const img = new Image();
+      img.onload = () => resolve({ img, name: 'bang-mau-thuong-hieu.png', width: 800, height: 460 });
+      img.src = url;
+    });
+  }
+
+  function handleFile(file) {
+    showError('');
+    if (!file) return;
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      showError(`"${file.name}" không đúng định dạng JPG, PNG hoặc WebP.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        applyLoadedImage(img, file.name, w, h);
+        showStatus(`Đã tải ảnh "${file.name}" (${formatBytes(file.size)}). Hãy click hoặc chạm vào điểm màu cần lấy.`);
+      };
+      img.onerror = () => showError(`Không thể đọc dữ liệu ảnh "${file.name}".`);
+      img.src = reader.result;
+    };
+    reader.onerror = () => showError(`Lỗi khi đọc file "${file.name}".`);
+    reader.readAsDataURL(file);
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleFile(e.target.files[0]);
+    }
+  });
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSampleImage();
+    applyLoadedImage(sample.img, sample.name, sample.width, sample.height);
+    showStatus('Đã nạp lại bảng màu mẫu.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  els.imageCanvas.addEventListener('pointermove', (e) => {
+    if (!state.img) return;
+    const p = getImagePixelFromEvent(e);
+    if (!p) return;
+    els.coordInfo.textContent = `Toạ độ: (${p.x}, ${p.y})`;
+    renderLoupe(p.x, p.y);
+  });
+
+  els.imageCanvas.addEventListener('click', (e) => {
+    if (!state.img) return;
+    const p = getImagePixelFromEvent(e);
+    if (!p) return;
+    updateColorDisplay(p, true);
+    const { hex } = formatColorStrings(p.r, p.g, p.b);
+    showStatus(`Đã chọn màu ${hex} tại (${p.x}, ${p.y}).`);
+  });
+
+  els.copyBtns.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const kind = btn.dataset.copy;
+      const { r, g, b } = state.currentColor;
+      const formatted = formatColorStrings(r, g, b);
+      const textToCopy = kind === 'hex' ? formatted.hex : kind === 'rgb' ? formatted.rgb : formatted.hsl;
+      const ok = await gbCopy(textToCopy);
+      const prev = btn.textContent;
+      btn.textContent = ok ? 'Đã chép' : 'Lỗi';
+      showStatus(ok ? `Đã sao chép ${textToCopy}` : 'Không thể sao chép tự động, hãy bôi đen mã màu.');
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    });
+  });
+
+  els.clearHistoryBtn.addEventListener('click', () => {
+    const { r, g, b } = state.currentColor;
+    const { hex } = formatColorStrings(r, g, b);
+    state.history = [{ r, g, b, hex }];
+    renderHistory();
+    showStatus('Đã làm mới lịch sử màu.');
+  });
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  (async function init() {
+    const sample = await createSampleImage();
+    applyLoadedImage(sample.img, sample.name, sample.width, sample.height);
+  })();
+</script>
+</body>
+</html>

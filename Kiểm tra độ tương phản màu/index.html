@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/kiem-tra-do-tuong-phan-mau.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra độ tương phản màu theo chuẩn WCAG</title>
+<meta name="description" content="Kiểm tra độ tương phản màu chữ và nền theo chuẩn WCAG, giúp bạn tạo thiết kế web dễ đọc, thân thiện với người dùng và tuân thủ tiêu chuẩn.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  .contrast-pass {
+    color: #0f9208;
+    font-weight: 700;
+  }
+  .contrast-fail {
+    color: #c4161c;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Kiểm tra độ tương phản màu theo chuẩn WCAG</h2>
+
+  <section class="mb-6 max-w-md">
+    <label for="color-text" class="block font-semibold mb-1">Màu chữ (Text color)</label>
+    <input type="color" id="color-text" class="w-20 h-10 rounded-lg border border-neutral p-0" value="#000000" aria-label="Chọn màu chữ" />
+
+    <label for="color-bg" class="block font-semibold mb-1 mt-4">Màu nền (Background color)</label>
+    <input type="color" id="color-bg" class="w-20 h-10 rounded-lg border border-neutral p-0" value="#ffffff" aria-label="Chọn màu nền" />
+  </section>
+
+  <section>
+    <button type="button" id="btn-check" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Kiểm tra độ tương phản màu">Kiểm tra</button>
+  </section>
+
+  <section class="mt-6 max-w-md">
+    <h3 class="font-semibold mb-3">Kết quả kiểm tra</h3>
+    <div id="result" class="text-lg font-semibold" aria-live="polite"></div>
+  </section>
+
+  <section class="mt-10 max-w-md">
+    <h3 class="font-semibold mb-3">Xem trước</h3>
+    <div id="preview" class="rounded-xl p-6" style="border: 1px solid #e5e7eb;">
+      <p id="preview-text" class="text-xl font-semibold">Đoạn văn bản mẫu để kiểm tra độ tương phản màu.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+  const colorTextInput = document.getElementById('color-text');
+  const colorBgInput = document.getElementById('color-bg');
+  const btnCheck = document.getElementById('btn-check');
+  const resultDiv = document.getElementById('result');
+  const preview = document.getElementById('preview');
+  const previewText = document.getElementById('preview-text');
+
+  // Hàm chuyển mã HEX sang RGB
+  function hexToRgb(hex) {
+    hex = hex.replace(/^#/, '');
+    if(hex.length === 3) {
+      hex = hex.split('').map(ch => ch + ch).join('');
+    }
+    const num = parseInt(hex, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  // Tính độ sáng tương đối của màu (theo WCAG)
+  function luminance(r, g, b) {
+    const a = [r, g, b].map(v => {
+      v = v / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055)/1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+
+  // Tính tỷ lệ tương phản (contrast ratio)
+  function getContrastRatio(rgb1, rgb2) {
+    const lum1 = luminance(rgb1.r, rgb1.g, rgb1.b);
+    const lum2 = luminance(rgb2.r, rgb2.g, rgb2.b);
+    const brightest = Math.max(lum1, lum2);
+    const darkest = Math.min(lum1, lum2);
+    return (brightest + 0.05) / (darkest + 0.05);
+  }
+
+  // Kiểm tra độ tương phản theo tiêu chuẩn WCAG
+  // AA: tối thiểu 4.5:1 cho chữ thường, 3:1 cho chữ lớn (>=18pt hoặc >=14pt đậm)
+  // AAA: tương ứng là 7:1 và 4.5:1
+  // 1pt ~ 1.333px, để đơn giản ta dùng 18pt = 24px, 14pt = 18.7px
+
+  function checkContrast(ratio, fontSizePx, isBold) {
+    const isLargeText = (fontSizePx >= 24) || (fontSizePx >= 19 && isBold);
+    const aaRatio = isLargeText ? 3 : 4.5;
+    const aaaRatio = isLargeText ? 4.5 : 7;
+    return {
+      AA: ratio >= aaRatio,
+      AAA: ratio >= aaaRatio,
+      largeText: isLargeText,
+      aaRatio,
+      aaaRatio
+    };
+  }
+
+  btnCheck.addEventListener('click', () => {
+    const colorText = colorTextInput.value;
+    const colorBg = colorBgInput.value;
+    const rgbText = hexToRgb(colorText);
+    const rgbBg = hexToRgb(colorBg);
+    const ratio = getContrastRatio(rgbText, rgbBg);
+
+    // Ở đây giả định font-size 16px, không in đậm
+    const fontSizePx = 16;
+    const isBold = false;
+    const check = checkContrast(ratio, fontSizePx, isBold);
+
+    const ratioStr = ratio.toFixed(2);
+
+    preview.style.backgroundColor = colorBg;
+    previewText.style.color = colorText;
+
+    let message = `Tỷ lệ tương phản: ${ratioStr}:1.\n`;
+    if(check.AA) {
+      message += `✅ Đạt chuẩn WCAG AA cho văn bản thường (font-size 16px, không in đậm).\n`;
+    } else {
+      message += `❌ Không đạt chuẩn WCAG AA cho văn bản thường.\n`;
+    }
+    if(check.AAA) {
+      message += `✅ Đạt chuẩn WCAG AAA cho văn bản thường.\n`;
+    } else {
+      message += `❌ Không đạt chuẩn WCAG AAA cho văn bản thường.\n`;
+    }
+    resultDiv.textContent = message;
+    resultDiv.className = check.AA ? 'contrast-pass' : 'contrast-fail';
+  });
+
+  // Kiểm tra màu mặc định khi tải trang
+  window.addEventListener('load', () => {
+    btnCheck.click();
+  });
+</script>
+</body>
+</html>

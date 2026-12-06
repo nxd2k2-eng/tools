@@ -1,0 +1,537 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/image-tools/lam-mo-anh.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Làm mờ ảnh online – che khuôn mặt, biển số</title>
+<meta name="description" content="Làm mờ ảnh online miễn phí: tự khoanh vùng khuôn mặt, biển số hoặc thông tin cần che bằng làm mờ, mosaic, tô kín. Xử lý ngay trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+<style>
+  #stage { position: relative; background: #fff; }
+  #cv { display: block; }
+  #ov { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+  /* Khung vùng che: nét đứt, vùng đang chọn nét liền màu vàng */
+  .rg { position: absolute; box-sizing: border-box; border: 2px dashed #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .75); cursor: move; touch-action: none; }
+  .rg.on { border-style: solid; border-color: #fdca1e; }
+  .rg.el { border-radius: 50%; }
+  .hd { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -50%); touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .hd::after { content: ""; width: 12px; height: 12px; box-sizing: border-box; background: #fdca1e; border: 2px solid #0f172a; border-radius: 3px; }
+  .dz-on { border-color: #fdca1e !important; background: #fffbeb !important; }
+  .ok { color: #047857; }
+  .err { color: #b91c1c; font-weight: 500; }
+  .li { display: flex; gap: 8px; margin-top: 8px; }
+  .li button { min-height: 44px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0 12px; background: #fff; font-weight: 600; }
+  .li .pick { flex: 1; text-align: left; font-weight: 500; }
+  .li .pick[aria-pressed="true"] { border-color: #fdca1e; background: #fffbeb; font-weight: 700; }
+  .li button:hover { border-color: #fdca1e; }
+  button:focus-visible, input:focus-visible, .rg:focus-visible { outline: 2px solid #0f172a; outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+
+  <!-- Vùng chọn ảnh -->
+  <section id="drop" class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-neutral p-4 text-center sm:flex-row sm:p-5 sm:text-left">
+    <svg class="h-10 w-10 shrink-0 text-primary-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <div class="flex-1">
+      <p class="font-bold">Kéo thả ảnh vào đây, dán ảnh (Ctrl+V) hoặc chọn từ máy</p>
+      <p class="text-sm text-slate-500">Hỗ trợ JPG, PNG, WebP, GIF, BMP, AVIF · tối đa 50 MB mỗi ảnh · ảnh không được tải lên máy chủ</p>
+    </div>
+    <button id="pick" type="button" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover">Chọn ảnh</button>
+    <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" class="hidden" aria-label="Chọn file ảnh cần làm mờ">
+  </section>
+  <p id="fileinfo" class="mt-2 text-sm text-slate-500" aria-live="polite"></p>
+  <p id="msg" class="mt-2 min-h-5 text-sm" role="status" aria-live="polite"></p>
+
+  <div class="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+
+    <!-- Khu vực khoanh vùng -->
+    <section>
+      <h2 class="mb-2 text-base font-bold">Khoanh vùng cần che</h2>
+      <div id="wrap" class="flex justify-center rounded-2xl bg-slate-50 p-4">
+        <div id="stage">
+          <canvas id="cv" aria-label="Ảnh đang chỉnh, đã áp dụng các vùng che"></canvas>
+          <div id="ov"></div>
+        </div>
+      </div>
+      <p class="mt-2 text-sm text-slate-500">Kéo trên ảnh để khoanh một vùng mới. Bấm vào vùng để chọn, kéo để di chuyển, kéo các ô vuông ở viền để đổi kích thước. Công cụ không tự nhận diện khuôn mặt hay biển số, bạn tự khoanh vùng cần che. Trên bàn phím: dùng danh sách vùng bên cạnh hoặc Tab tới vùng rồi bấm phím mũi tên để di chuyển, phím Delete để xoá.</p>
+    </section>
+
+    <!-- Bảng điều khiển -->
+    <aside class="space-y-4">
+
+      <section class="rounded-2xl border border-neutral p-4">
+        <h2 class="mb-3 text-base font-bold">Kiểu che</h2>
+        <div id="fxs" class="grid grid-cols-3 gap-2">
+          <button type="button" data-fx="blur" aria-pressed="true" class="min-h-11 rounded-xl border border-neutral px-2 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">Làm mờ</button>
+          <button type="button" data-fx="pixel" aria-pressed="false" class="min-h-11 rounded-xl border border-neutral px-2 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">Mosaic</button>
+          <button type="button" data-fx="solid" aria-pressed="false" class="min-h-11 rounded-xl border border-neutral px-2 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">Tô kín</button>
+        </div>
+        <p class="mb-2 mt-4 text-sm font-medium">Hình dạng vùng</p>
+        <div id="shapes" class="grid grid-cols-2 gap-2">
+          <button type="button" data-sh="rect" aria-pressed="true" class="min-h-11 rounded-xl border border-neutral px-2 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">Chữ nhật</button>
+          <button type="button" data-sh="ellipse" aria-pressed="false" class="min-h-11 rounded-xl border border-neutral px-2 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">Elip</button>
+        </div>
+        <div class="mt-4">
+          <label for="str" class="flex justify-between text-sm font-medium"><span>Độ mạnh</span><span id="strv">60%</span></label>
+          <input id="str" type="range" min="10" max="100" value="60" class="mt-2 w-full accent-primary-ink">
+        </div>
+        <p class="mt-3 text-xs text-slate-500">Lựa chọn áp dụng cho vùng đang chọn, và là mặc định cho vùng mới. Với biển số hoặc số giấy tờ, nên dùng Mosaic mạnh hoặc Tô kín vì làm mờ nhẹ có thể vẫn đọc được.</p>
+      </section>
+
+      <section class="rounded-2xl border border-neutral p-4">
+        <h2 class="mb-1 text-base font-bold">Các vùng đã khoanh</h2>
+        <div id="list"></div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button id="delSel" type="button" class="min-h-11 rounded-xl border border-neutral px-3 font-semibold hover:border-primary">Xoá vùng chọn</button>
+          <button id="delAll" type="button" class="min-h-11 rounded-xl border border-neutral px-3 font-semibold hover:border-primary">Xoá tất cả</button>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-neutral p-4">
+        <h2 class="mb-3 text-base font-bold">Tải ảnh về</h2>
+        <div id="fmts" class="grid grid-cols-3 gap-2">
+          <button type="button" data-f="png" aria-pressed="true" class="min-h-11 rounded-xl border border-neutral px-3 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">PNG</button>
+          <button type="button" data-f="jpeg" aria-pressed="false" class="min-h-11 rounded-xl border border-neutral px-3 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">JPG</button>
+          <button type="button" data-f="webp" aria-pressed="false" class="min-h-11 rounded-xl border border-neutral px-3 font-semibold hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-bold">WebP</button>
+        </div>
+        <div id="qWrap" class="mt-3" hidden>
+          <label for="q" class="flex justify-between text-sm font-medium"><span>Chất lượng</span><span id="qv">90%</span></label>
+          <input id="q" type="range" min="40" max="100" value="90" class="mt-2 w-full accent-primary-ink">
+          <p class="mt-1 text-xs text-slate-500">Chỉ áp dụng cho JPG và WebP.</p>
+        </div>
+        <div class="mt-4 grid gap-2">
+          <button id="dl" type="button" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover">Tải ảnh đã che</button>
+          <button id="cp" type="button" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary">Sao chép ảnh</button>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-neutral p-4" aria-live="polite">
+        <h2 class="mb-3 text-base font-bold">Kết quả</h2>
+        <div class="rounded-xl bg-primary-soft p-4">
+          <p class="text-sm text-slate-500">Số vùng đã che</p>
+          <p id="cnt" class="text-xl font-bold"></p>
+        </div>
+        <div class="mt-2 rounded-xl bg-slate-50 p-4">
+          <p class="text-sm text-slate-500">Kích thước ảnh tải về</p>
+          <p id="srcSize" class="font-bold"></p>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+</main>
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const MIN = 8;                        // cạnh nhỏ nhất của một vùng (px ảnh gốc)
+    const MAX_FILE = 50 * 1024 * 1024;    // giới hạn 50 MB
+    const MAX_VIEW_H = 520;               // chiều cao tối đa khi hiển thị ảnh
+    const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/avif'];
+    const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
+    const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    const FX_NAME = { blur: 'Làm mờ', pixel: 'Mosaic', solid: 'Tô kín' };
+    const SH_NAME = { rect: 'chữ nhật', ellipse: 'elip' };
+    const HPOS = {
+      nw: 'left:0;top:0;cursor:nwse-resize', n: 'left:50%;top:0;cursor:ns-resize', ne: 'left:100%;top:0;cursor:nesw-resize',
+      e: 'left:100%;top:50%;cursor:ew-resize', se: 'left:100%;top:100%;cursor:nwse-resize', s: 'left:50%;top:100%;cursor:ns-resize',
+      sw: 'left:0;top:100%;cursor:nesw-resize', w: 'left:0;top:50%;cursor:ew-resize'
+    };
+
+    const pic = new Image();
+    const cv = $('cv'), ov = $('ov'), stage = $('stage'), wrap = $('wrap');
+    let W = 0, H = 0, scale = 1, dpr = 1;
+    let regions = [], sel = 0, nextId = 1;   // vùng tính theo px của ảnh gốc
+    let curFx = 'blur', curShape = 'rect', strength = 60;
+    let fmt = 'png', quality = 0.9;
+    let srcName = 'anh-mau', curUrl = '', ready = false, drag = null, raf = 0;
+
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const nf = (n) => Math.round(n).toLocaleString('vi-VN');
+    const cur = () => regions.find((r) => r.id === sel);
+    function fmtSize(b) {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' KB';
+      return (b / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' MB';
+    }
+    function say(t, kind) {
+      const m = $('msg');
+      m.textContent = t || '';
+      m.className = 'mt-2 min-h-5 text-sm ' + (kind || '');
+    }
+    function mk(w, h) {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+      return c;
+    }
+
+    // ---- Vẽ hiệu ứng lên canvas (k: tỉ lệ so với ảnh gốc) ----
+    function applyFx(ctx, r, k) {
+      if (r.w < 1 || r.h < 1) return;
+      const x = r.x * k, y = r.y * k, w = r.w * k, h = r.h * k;
+      const m = Math.min(w, h), s = strength / 100;
+      ctx.save();
+      ctx.beginPath();
+      if (r.shape === 'ellipse') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); else ctx.rect(x, y, w, h);
+      ctx.clip();
+      if (r.fx === 'solid') {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+      } else if (r.fx === 'pixel') {
+        // Mosaic: thu nhỏ vùng rồi phóng to không làm mượt
+        const block = Math.max(2, m * s * 0.25);
+        const sm = mk(w / block, h / block);
+        const g = sm.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(pic, r.x, r.y, r.w, r.h, 0, 0, sm.width, sm.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sm, 0, 0, sm.width, sm.height, x, y, w, h);
+      } else {
+        // Làm mờ: thu nhỏ nhiều bước rồi phóng to có làm mượt (chạy được cả trên Safari)
+        const f = clamp(m * s * 0.3 * 1.5, 2, 64);
+        const steps = Math.max(1, Math.round(Math.log2(f)));
+        const base = mk(w, h);
+        const gb = base.getContext('2d');
+        gb.imageSmoothingQuality = 'high';
+        gb.drawImage(pic, r.x, r.y, r.w, r.h, 0, 0, base.width, base.height);
+        const chain = [base];
+        for (let i = 0; i < steps; i++) {
+          const p = chain[chain.length - 1], n = mk(p.width / 2, p.height / 2);
+          n.getContext('2d').drawImage(p, 0, 0, n.width, n.height);
+          chain.push(n);
+        }
+        let c = chain[chain.length - 1];
+        for (let i = chain.length - 2; i >= 0; i--) {
+          const n = mk(chain[i].width, chain[i].height), gn = n.getContext('2d');
+          gn.imageSmoothingQuality = 'high';
+          gn.drawImage(c, 0, 0, n.width, n.height);
+          c = n;
+        }
+        ctx.drawImage(c, x, y, w, h);
+      }
+      ctx.restore();
+    }
+    function paintAll(ctx, k) {
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(pic, 0, 0, Math.round(W * k), Math.round(H * k));
+      regions.forEach((r) => applyFx(ctx, r, k));
+    }
+
+    // ---- Khung chọn vùng phía trên ảnh ----
+    function placeOv() {
+      Array.prototype.forEach.call(ov.children, (d) => {
+        const r = regions.find((q) => q.id === +d.dataset.id);
+        if (!r) return;
+        d.style.left = r.x * scale + 'px'; d.style.top = r.y * scale + 'px';
+        d.style.width = r.w * scale + 'px'; d.style.height = r.h * scale + 'px';
+      });
+    }
+    function buildList() {
+      const l = $('list');
+      l.textContent = '';
+      if (!regions.length) {
+        const p = document.createElement('p');
+        p.className = 'mt-2 text-sm text-slate-500';
+        p.textContent = 'Chưa có vùng nào. Kéo trên ảnh để khoanh vùng cần che.';
+        l.appendChild(p);
+        return;
+      }
+      regions.forEach((r, i) => {
+        const row = document.createElement('div'); row.className = 'li';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
+        b.dataset.id = r.id; b.setAttribute('aria-pressed', String(r.id === sel));
+        b.textContent = 'Vùng ' + (i + 1) + ' · ' + FX_NAME[r.fx] + ' · ' + SH_NAME[r.shape];
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'del';
+        x.dataset.del = r.id; x.setAttribute('aria-label', 'Xoá vùng ' + (i + 1)); x.textContent = 'Xoá';
+        row.appendChild(b); row.appendChild(x); l.appendChild(row);
+      });
+    }
+    function buildOv() {
+      ov.textContent = '';
+      regions.forEach((r, i) => {
+        const d = document.createElement('div');
+        d.className = 'rg' + (r.id === sel ? ' on' : '') + (r.shape === 'ellipse' ? ' el' : '');
+        d.dataset.id = r.id; d.tabIndex = 0; d.setAttribute('role', 'group');
+        d.setAttribute('aria-label', 'Vùng che số ' + (i + 1) + ', ' + FX_NAME[r.fx] + '. Phím mũi tên để di chuyển, Delete để xoá.');
+        if (r.id === sel) {
+          Object.keys(HPOS).forEach((h) => {
+            const s = document.createElement('span'); s.className = 'hd'; s.dataset.h = h; s.style.cssText = HPOS[h]; d.appendChild(s);
+          });
+        }
+        ov.appendChild(d);
+      });
+      placeOv(); buildList();
+    }
+    function syncCtl() {
+      document.querySelectorAll('#fxs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === curFx)));
+      document.querySelectorAll('#shapes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sh === curShape)));
+    }
+    function refresh() {
+      if (!ready) return;
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      paintAll(g, scale * dpr);
+      placeOv();
+      $('cnt').textContent = regions.length ? nf(regions.length) + ' vùng' : 'Chưa có vùng nào';
+      $('srcSize').textContent = nf(W) + ' × ' + nf(H) + ' px';
+    }
+    function schedule() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; refresh(); }); }
+    function select(id) {
+      sel = id;
+      const r = cur();
+      if (r) { curFx = r.fx; curShape = r.shape; syncCtl(); }
+      buildOv(); refresh();
+      const on = ov.querySelector('.rg.on'); if (on && document.activeElement !== on && !drag) on.focus({ preventScroll: true });
+    }
+    function removeRegion(id) {
+      regions = regions.filter((r) => r.id !== id);
+      if (sel === id) sel = 0;
+      buildOv(); refresh();
+    }
+
+    // Co ảnh vừa khung hiển thị
+    function layout() {
+      if (!ready) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const avail = Math.max(160, wrap.clientWidth - 32);
+      scale = Math.min(avail / W, MAX_VIEW_H / H, 1);
+      const dw = Math.round(W * scale), dh = Math.round(H * scale);
+      stage.style.width = dw + 'px'; stage.style.height = dh + 'px';
+      cv.style.width = dw + 'px'; cv.style.height = dh + 'px';
+      cv.width = Math.round(dw * dpr); cv.height = Math.round(dh * dpr);
+      refresh();
+    }
+
+    // ---- Kéo chuột / chạm để tạo, di chuyển, đổi kích thước vùng ----
+    function pt(e) {
+      const b = ov.getBoundingClientRect();
+      return { x: clamp((e.clientX - b.left) / scale, 0, W), y: clamp((e.clientY - b.top) / scale, 0, H) };
+    }
+    function resize(hd, dx, dy) {
+      const s = drag.c, r = cur();
+      let x1 = s.x, y1 = s.y, x2 = s.x + s.w, y2 = s.y + s.h;
+      if (hd.indexOf('w') >= 0) x1 = clamp(x1 + dx, 0, x2 - MIN);
+      if (hd.indexOf('e') >= 0) x2 = clamp(x2 + dx, x1 + MIN, W);
+      if (hd.indexOf('n') >= 0) y1 = clamp(y1 + dy, 0, y2 - MIN);
+      if (hd.indexOf('s') >= 0) y2 = clamp(y2 + dy, y1 + MIN, H);
+      r.x = x1; r.y = y1; r.w = x2 - x1; r.h = y2 - y1;
+    }
+    ov.addEventListener('pointerdown', (e) => {
+      if (!ready) return;
+      e.preventDefault();
+      ov.setPointerCapture(e.pointerId);
+      const p = pt(e), hd = e.target.dataset ? e.target.dataset.h : '';
+      const el = e.target.closest ? e.target.closest('.rg') : null;
+      if (el) {
+        const id = +el.dataset.id;
+        if (sel !== id) select(id);
+        const r = cur();
+        drag = { mode: hd || 'move', sx: p.x, sy: p.y, c: { x: r.x, y: r.y, w: r.w, h: r.h } };
+      } else {
+        const r = { id: nextId++, x: p.x, y: p.y, w: 0, h: 0, shape: curShape, fx: curFx };
+        regions.push(r); sel = r.id;
+        buildOv();
+        drag = { mode: 'create', ax: p.x, ay: p.y };
+      }
+    });
+    ov.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const r = cur(); if (!r) return;
+      const p = pt(e);
+      if (drag.mode === 'create') {
+        r.x = Math.min(drag.ax, p.x); r.y = Math.min(drag.ay, p.y); r.w = Math.abs(p.x - drag.ax); r.h = Math.abs(p.y - drag.ay);
+      } else if (drag.mode === 'move') {
+        r.x = clamp(drag.c.x + p.x - drag.sx, 0, W - drag.c.w); r.y = clamp(drag.c.y + p.y - drag.sy, 0, H - drag.c.h);
+      } else {
+        resize(drag.mode, p.x - drag.sx, p.y - drag.sy);
+      }
+      schedule();
+    });
+    function endDrag() {
+      if (!drag) return;
+      const wasCreate = drag.mode === 'create', r = cur();
+      drag = null;
+      if (wasCreate && r && (r.w < MIN || r.h < MIN)) { regions = regions.filter((q) => q.id !== r.id); sel = 0; }
+      buildOv(); refresh();
+    }
+    ov.addEventListener('pointerup', endDrag);
+    ov.addEventListener('pointercancel', endDrag);
+    ov.addEventListener('keydown', (e) => {
+      const d = e.target.closest ? e.target.closest('.rg') : null;
+      if (!d) return;
+      const id = +d.dataset.id, r = regions.find((q) => q.id === id);
+      if (!r) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeRegion(id); return; }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); return; }
+      const st = e.shiftKey ? 10 : 1;
+      let dx = 0, dy = 0;
+      if (e.key === 'ArrowLeft') dx = -st; else if (e.key === 'ArrowRight') dx = st;
+      else if (e.key === 'ArrowUp') dy = -st; else if (e.key === 'ArrowDown') dy = st; else return;
+      e.preventDefault();
+      r.x = clamp(r.x + dx, 0, W - r.w); r.y = clamp(r.y + dy, 0, H - r.h);
+      refresh();
+    });
+
+    // ---- Điều khiển bên phải ----
+    $('fxs').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      curFx = b.dataset.fx; const r = cur(); if (r) r.fx = curFx;
+      syncCtl(); buildOv(); refresh();
+    });
+    $('shapes').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      curShape = b.dataset.sh; const r = cur(); if (r) r.shape = curShape;
+      syncCtl(); buildOv(); refresh();
+    });
+    $('str').addEventListener('input', () => { strength = +$('str').value; $('strv').textContent = strength + '%'; refresh(); });
+    $('list').addEventListener('click', (e) => {
+      const p = e.target.closest('button'); if (!p) return;
+      if (p.dataset.del) removeRegion(+p.dataset.del); else if (p.dataset.id) select(+p.dataset.id);
+    });
+    $('delSel').addEventListener('click', () => { if (sel) removeRegion(sel); else say('Chưa chọn vùng nào để xoá.', 'err'); });
+    $('delAll').addEventListener('click', () => { regions = []; sel = 0; buildOv(); refresh(); say(''); });
+
+    function setFmtUI() {
+      document.querySelectorAll('#fmts button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === fmt)));
+      $('qWrap').hidden = fmt === 'png';
+    }
+    $('fmts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { fmt = b.dataset.f; setFmtUI(); } });
+    $('q').addEventListener('input', () => { quality = $('q').value / 100; $('qv').textContent = $('q').value + '%'; });
+
+    // ---- Xuất ảnh đầy đủ độ phân giải ----
+    function renderBlob(type) {
+      return new Promise((resolve, reject) => {
+        const c = mk(W, H), g = c.getContext('2d');
+        if (!g) { reject(new Error('canvas')); return; }
+        if (type === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } // JPG không có nền trong suốt
+        paintAll(g, 1);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), type, type === 'image/png' ? undefined : quality);
+      });
+    }
+    $('dl').addEventListener('click', async () => {
+      if (!ready) return;
+      const want = MIME[fmt];
+      try {
+        const b = await renderBlob(want);
+        const name = srcName + '-lam-mo.' + (EXT[b.type] || 'png');
+        gbDownload(b, name);
+        say('Đã tạo ' + name + ' (' + fmtSize(b.size) + ').' + (b.type !== want ? ' Trình duyệt chưa hỗ trợ định dạng này nên ảnh được lưu dưới dạng PNG.' : ''), 'ok');
+      } catch (e) {
+        say('Không xuất được ảnh. Có thể ảnh quá lớn so với bộ nhớ của trình duyệt, hãy thử ảnh nhỏ hơn.', 'err');
+      }
+    });
+    $('cp').addEventListener('click', async () => {
+      if (!ready) return;
+      try {
+        const b = await renderBlob('image/png');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+        say('Đã sao chép ảnh (PNG) vào bộ nhớ tạm.', 'ok');
+      } catch (e) {
+        say('Trình duyệt không cho sao chép ảnh ở đây. Hãy bấm "Tải ảnh đã che".', 'err');
+      }
+    });
+
+    // ---- Nạp ảnh (kiểm tra bằng ảnh tạm, lỗi thì giữ nguyên ảnh đang làm) ----
+    function load(url, name, type, size, isBlob, onReady) {
+      const t = new Image();
+      t.onload = () => {
+        const w = t.naturalWidth, h = t.naturalHeight;
+        if (!w || !h) { if (isBlob) URL.revokeObjectURL(url); say('Không đọc được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP.', 'err'); return; }
+        if (w < MIN * 2 || h < MIN * 2) { if (isBlob) URL.revokeObjectURL(url); say('Ảnh quá nhỏ để khoanh vùng.', 'err'); return; }
+        ready = false;
+        if (curUrl && curUrl.indexOf('blob:') === 0) URL.revokeObjectURL(curUrl);
+        curUrl = url; W = w; H = h;
+        srcName = name.replace(/\.[^.]+$/, '') || 'anh';
+        fmt = type === 'image/jpeg' ? 'jpeg' : type === 'image/webp' ? 'webp' : 'png';
+        setFmtUI();
+        regions = []; sel = 0;
+        pic.onload = () => { ready = true; if (onReady) onReady(); buildOv(); layout(); };
+        pic.src = url;
+        $('fileinfo').textContent = size
+          ? 'Đang làm việc với: ' + name + ' · ' + nf(W) + ' × ' + nf(H) + ' px · ' + fmtSize(size)
+          : 'Đang dùng ảnh mẫu (' + nf(W) + ' × ' + nf(H) + ' px) đã che sẵn 2 vùng. Hãy chọn ảnh của bạn để bắt đầu.';
+        say('');
+      };
+      t.onerror = () => {
+        if (isBlob) URL.revokeObjectURL(url);
+        say('Không đọc được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP. Ảnh HEIC của iPhone cần chuyển sang JPG trước.', 'err');
+      };
+      t.src = url;
+    }
+    function handleFile(f) {
+      if (!f) return;
+      if (/\.(heic|heif)$/i.test(f.name) || /heic|heif/.test(f.type)) { say('Trình duyệt thường không đọc được ảnh HEIC. Hãy chuyển ảnh sang JPG rồi làm mờ.', 'err'); return; }
+      if (f.type && OK_TYPES.indexOf(f.type) < 0) { say('Định dạng "' + f.type + '" chưa được hỗ trợ. Hãy dùng JPG, PNG, WebP, GIF, BMP hoặc AVIF.', 'err'); return; }
+      if (f.size > MAX_FILE) { say('File nặng ' + fmtSize(f.size) + ', vượt giới hạn 50 MB. Hãy chọn ảnh nhỏ hơn.', 'err'); return; }
+      load(URL.createObjectURL(f), f.name, f.type, f.size, true, null);
+    }
+
+    $('pick').addEventListener('click', () => $('file').click());
+    $('file').addEventListener('change', (e) => { handleFile(e.target.files[0]); e.target.value = ''; });
+    document.addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('dz-on'); });
+    document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('dz-on'); });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault(); $('drop').classList.remove('dz-on');
+      if (e.dataTransfer && e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    document.addEventListener('paste', (e) => {
+      const f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
+      if (f && f.type.indexOf('image/') === 0) handleFile(f);
+    });
+    new ResizeObserver(layout).observe(wrap);
+
+    // ---- Ảnh mẫu: có khuôn mặt và biển số GIẢ, đã che sẵn 2 vùng ----
+    function sample() {
+      const c = mk(1200, 800), g = c.getContext('2d');
+      const sky = g.createLinearGradient(0, 0, 0, 560);
+      sky.addColorStop(0, '#bae6fd'); sky.addColorStop(1, '#e0f2fe');
+      g.fillStyle = sky; g.fillRect(0, 0, 1200, 800);
+      g.fillStyle = '#475569'; g.fillRect(0, 560, 1200, 240);
+      g.fillStyle = '#0f172a'; g.font = 'bold 40px Roboto, sans-serif'; g.textAlign = 'center';
+      g.fillText('Ảnh mẫu: kéo trên ảnh để che thêm vùng', 600, 70);
+      // Người (khuôn mặt vẽ minh hoạ)
+      g.fillStyle = '#16a34a'; g.fillRect(230, 440, 200, 260);
+      g.fillStyle = '#f5c9a0'; g.beginPath(); g.arc(330, 320, 95, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1e293b'; g.beginPath(); g.arc(330, 300, 98, Math.PI, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(300, 325, 9, 0, Math.PI * 2); g.arc(360, 325, 9, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#7c2d12'; g.lineWidth = 6; g.beginPath(); g.arc(330, 360, 32, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+      // Xe và biển số giả
+      g.fillStyle = '#2563eb'; g.fillRect(640, 430, 460, 170);
+      g.fillStyle = '#93c5fd'; g.fillRect(700, 380, 300, 70);
+      g.fillStyle = '#0f172a'; g.beginPath(); g.arc(740, 610, 50, 0, Math.PI * 2); g.arc(1000, 610, 50, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.fillRect(790, 520, 150, 50);
+      g.strokeStyle = '#0f172a'; g.lineWidth = 3; g.strokeRect(790, 520, 150, 50);
+      g.fillStyle = '#0f172a'; g.font = 'bold 26px Roboto, sans-serif'; g.fillText('99X-000.00', 865, 555);
+      load(c.toDataURL('image/png'), 'anh-mau', 'image/png', 0, false, () => {
+        regions.push({ id: nextId++, x: 215, y: 190, w: 230, h: 260, shape: 'ellipse', fx: 'blur' });
+        regions.push({ id: nextId++, x: 780, y: 510, w: 170, h: 70, shape: 'rect', fx: 'pixel' });
+      });
+    }
+    sample();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/data-cleaning/xem-va-chinh-sua-csv.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xem và chỉnh sửa CSV trực tuyến - Hiển thị bảng CSV</title>
+<meta name="description" content="Xem, chỉnh sửa dữ liệu CSV trực tuyến dưới dạng bảng, dễ dàng thêm, sửa, xóa hàng và cột ngay trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #e5e7eb;
+    padding: 6px 8px;
+    max-width: 220px;
+    word-break: break-word;
+  }
+  th {
+    background-color: #fffbeb;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  td input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: monospace;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Xem và chỉnh sửa CSV trực tuyến</h2>
+
+  <label for="csv-upload" class="block mb-2 font-semibold">Tải file CSV lên hoặc dán CSV vào ô dưới</label>
+  <input type="file" id="csv-upload" class="rounded-xl border border-neutral p-2 w-full max-w-full mb-3" accept=".csv,text/csv" aria-label="Chọn file CSV để tải lên" />
+  
+  <textarea id="csv-textarea" rows="8" placeholder="Dán nội dung CSV ở đây..." class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm resize-none mb-3" aria-label="Nội dung CSV dạng văn bản"></textarea>
+
+  <div class="mb-4">
+    <button type="button" id="btn-parse" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover mr-3" aria-label="Hiển thị CSV dạng bảng">Hiển thị bảng</button>
+    <button type="button" id="btn-clear" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary mr-3" aria-label="Xóa dữ liệu và bảng">Xóa</button>
+    <button type="button" id="btn-download" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Tải file CSV đã chỉnh sửa">Tải CSV</button>
+  </div>
+
+  <div id="table-container" class="overflow-x-auto max-h-[400px] border border-neutral rounded-xl p-2 bg-slate-50"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+  const fileInput = document.getElementById('csv-upload');
+  const csvTextarea = document.getElementById('csv-textarea');
+  const btnParse = document.getElementById('btn-parse');
+  const btnClear = document.getElementById('btn-clear');
+  const btnDownload = document.getElementById('btn-download');
+  const tableContainer = document.getElementById('table-container');
+
+  let csvData = []; // Mảng dữ liệu
+
+  // Tải file CSV lên và đọc nội dung
+  fileInput.addEventListener('change', async e => {
+    if(e.target.files.length === 0) return;
+    const file = e.target.files[0];
+    if(file.size > 10 * 1024 * 1024) { // 10MB giới hạn
+      alert('File quá lớn (tối đa 10MB).');
+      return;
+    }
+    const text = await file.text();
+    csvTextarea.value = text;
+    btnParse.click();
+  });
+
+  // Phân tích CSV từ vùng text, hiển thị bảng
+  function parseCSVToTable(csvText) {
+    let parsed = null;
+    try {
+      parsed = Papa.parse(csvText, { skipEmptyLines: true });
+      if(parsed.errors.length) {
+        const msg = parsed.errors.map(er => er.message).join('; ');
+        alert('Lỗi khi phân tích CSV: ' + msg);
+        return false;
+      }
+    } catch(err) {
+      alert('Lỗi phân tích CSV: ' + err.message);
+      return false;
+    }
+    csvData = parsed.data;
+    renderTable(csvData);
+    return true;
+  }
+
+  // Tạo bảng chỉnh sửa dữ liệu từ mảng csvData
+  function renderTable(data) {
+    if(!data || data.length === 0) {
+      tableContainer.innerHTML = '<p class="text-slate-500 italic">Không có dữ liệu để hiển thị.</p>';
+      return;
+    }
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const tbody = document.createElement('tbody');
+
+    // Tạo header từ hàng đầu tiên
+    const trHead = document.createElement('tr');
+    data[0].forEach((thText, i) => {
+      const th = document.createElement('th');
+      th.textContent = thText || '';
+      trHead.appendChild(th);
+    });
+    thead.appendChild(trHead);
+
+    // Tạo các hàng dữ liệu
+    for(let i=1; i<data.length; i++) {
+      const tr = document.createElement('tr');
+      data[i].forEach((cell, j) => {
+        const td = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = cell || '';
+        input.setAttribute('aria-label', `Dòng ${i}, cột ${j+1}`);
+        input.addEventListener('input', () => {
+          csvData[i][j] = input.value;
+        });
+        td.appendChild(input);
+        tr.appendChild(td);
+      });
+      // Trường hợp hàng có ít cột hơn header, thêm ô trống
+      if(data[i].length < data[0].length) {
+        for(let k=data[i].length; k < data[0].length; k++) {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = '';
+          input.setAttribute('aria-label', `Dòng ${i}, cột ${k+1}`);
+          input.addEventListener('input', () => {
+            csvData[i][k] = input.value;
+          });
+          td.appendChild(input);
+          tr.appendChild(td);
+          csvData[i][k] = '';
+        }
+      }
+      tbody.appendChild(tr);
+    }
+
+    table.appendChild(thead);
+    table.appendChild(tbody);
+
+    tableContainer.innerHTML = '';
+    tableContainer.appendChild(table);
+  }
+
+  btnParse.addEventListener('click', () => {
+    const text = csvTextarea.value.trim();
+    if(!text) {
+      alert('Vui lòng nhập hoặc tải file CSV trước khi hiển thị.');
+      return;
+    }
+    parseCSVToTable(text);
+  });
+
+  btnClear.addEventListener('click', () => {
+    csvTextarea.value = '';
+    fileInput.value = '';
+    tableContainer.innerHTML = '';
+    csvData = [];
+  });
+
+  btnDownload.addEventListener('click', () => {
+    if(csvData.length === 0) {
+      alert('Chưa có dữ liệu để tải.');
+      return;
+    }
+    const csv = Papa.unparse(csvData);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    gbDownload(blob, 'data.csv', 'text/csv');
+  });
+
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+</script>
+</body>
+</html>

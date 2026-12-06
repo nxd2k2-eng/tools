@@ -1,0 +1,466 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/trich-xuat-van-ban-pdf.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trích xuất văn bản PDF – lấy chữ trong PDF ra TXT</title>
+<meta name="description" content="Trích xuất văn bản PDF online miễn phí: lấy nội dung chữ trong file PDF thành TXT, chọn trang cần lấy, tải nhiều file. Xử lý ngay trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+<style>
+  .dz-on { border-color: #fdca1e !important; background: #fffbeb !important; }
+  .ok { color: #047857; }
+  .err { color: #b91c1c; font-weight: 500; }
+  .fi { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .fi.on { border-color: #fdca1e; background: #fffbeb; }
+  .fh { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .fname { min-height: 32px; padding: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; flex: 1; min-width: 0; }
+  .fsz { font-size: 12px; color: #64748b; white-space: nowrap; }
+  .fst { font-size: 14px; color: #64748b; margin-top: 4px; }
+  .bar { height: 8px; background: #f1f5f9; border-radius: 9999px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: #fdca1e; transition: width .15s; }
+  .fa { display: flex; gap: 8px; margin-top: 8px; }
+  .fa button, .pwb { min-height: 44px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0 14px; background: #fff; font-weight: 600; }
+  .fa button:hover, .pwb:hover { border-color: #fdca1e; }
+  .pw { width: 100%; min-height: 44px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0 12px; outline: none; margin-top: 8px; }
+  .pw:focus { border-color: #fdca1e; box-shadow: 0 0 0 2px rgba(253, 202, 30, .6); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #0f172a; outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+
+  <!-- Vùng chọn file -->
+  <section id="drop" class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-neutral p-4 text-center sm:flex-row sm:p-5 sm:text-left">
+    <svg class="h-10 w-10 shrink-0 text-primary-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <div class="flex-1">
+      <p class="font-bold">Kéo thả file PDF vào đây hoặc chọn từ máy</p>
+      <p class="text-sm text-slate-500">Chọn được nhiều file (tối đa 20) · tối đa 50 MB mỗi file · file không được tải lên máy chủ</p>
+    </div>
+    <button id="pick" type="button" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover">Chọn file PDF</button>
+    <input id="file" type="file" accept="application/pdf,.pdf" multiple class="hidden" aria-label="Chọn file PDF cần trích xuất văn bản">
+  </section>
+  <p id="msg" class="mt-2 min-h-5 text-sm" role="status" aria-live="polite"></p>
+
+  <div class="mt-3 grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+
+    <aside class="space-y-4">
+      <section class="rounded-2xl border border-neutral p-4">
+        <h2 class="text-base font-bold">File PDF</h2>
+        <div id="list" aria-live="polite"></div>
+      </section>
+
+      <section class="rounded-2xl border border-neutral p-4">
+        <h2 class="mb-3 text-base font-bold">Tuỳ chọn</h2>
+        <label class="flex min-h-11 items-start gap-3 py-2 text-sm">
+          <input id="optSep" type="checkbox" checked class="mt-0.5 h-5 w-5 shrink-0 accent-primary-ink">
+          <span>Thêm dòng phân cách giữa các trang (ví dụ: --- Trang 2 ---)</span>
+        </label>
+        <label class="flex min-h-11 items-start gap-3 py-2 text-sm">
+          <input id="optJoin" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-primary-ink">
+          <span>Nối các dòng bị ngắt giữa câu thành đoạn (có thể gộp nhầm tiêu đề)</span>
+        </label>
+        <label class="flex min-h-11 items-start gap-3 py-2 text-sm">
+          <input id="optBom" type="checkbox" checked class="mt-0.5 h-5 w-5 shrink-0 accent-primary-ink">
+          <span>Thêm BOM UTF-8 khi tải (giúp Notepad và Excel cũ hiện đúng tiếng Việt)</span>
+        </label>
+        <div class="mt-2">
+          <label for="range" class="mb-1 block text-sm font-medium">Chỉ lấy các trang</label>
+          <input id="range" type="text" placeholder="Ví dụ: 1-3, 5, 8-10 (để trống là lấy tất cả)" autocomplete="off" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+          <p id="rangeMsg" class="mt-1 min-h-5 text-sm" aria-live="polite"></p>
+        </div>
+      </section>
+    </aside>
+
+    <section class="rounded-2xl border border-neutral p-4">
+      <h2 class="mb-3 text-base font-bold">Nội dung văn bản</h2>
+      <label for="out" class="mb-1 block text-sm font-medium">Văn bản trích xuất từ file đang chọn</label>
+      <textarea id="out" readonly rows="16" class="w-full rounded-xl border border-neutral p-3 text-sm leading-relaxed outline-none focus:border-primary focus:ring-2 focus:ring-primary/60"></textarea>
+      <p id="note" class="mt-2 min-h-5 text-sm text-slate-500" aria-live="polite"></p>
+
+      <div class="mt-3 grid grid-cols-3 gap-2" aria-live="polite">
+        <div class="rounded-xl bg-slate-50 p-4"><p class="text-sm text-slate-500">Số trang</p><p id="stPages" class="text-lg font-bold">—</p></div>
+        <div class="rounded-xl bg-primary-soft p-4"><p class="text-sm text-slate-500">Số ký tự</p><p id="stChars" class="text-lg font-bold">—</p></div>
+        <div class="rounded-xl bg-slate-50 p-4"><p class="text-sm text-slate-500">Số từ</p><p id="stWords" class="text-lg font-bold">—</p></div>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button id="dl" type="button" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover">Tải file TXT</button>
+        <button id="cp" type="button" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary">Sao chép văn bản</button>
+        <button id="dlAll" type="button" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary" hidden>Tải tất cả (.zip)</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- pdf.js 3.11.174 bản legacy (file UMD, worker tải qua Blob) và JSZip 3.10.1 -->
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const MAX_FILE = 50 * 1024 * 1024;   // giới hạn 50 MB mỗi file
+    const MAX_FILES = 20;
+    const WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js';
+
+    let items = [], nextId = 1, selId = 0, queue = [], running = false, workerPromise = null;
+
+    const nf = (n) => Math.round(n).toLocaleString('vi-VN');
+    function fmtSize(b) {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' KB';
+      return (b / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' MB';
+    }
+    function say(t, kind) {
+      const m = $('msg');
+      m.textContent = t || '';
+      m.className = 'mt-2 min-h-5 text-sm ' + (kind || '');
+    }
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    // ---- pdf.js: tạo worker từ Blob vì iframe sandbox không cho tạo worker từ URL khác nguồn ----
+    function initPdf() {
+      if (workerPromise) return workerPromise;
+      workerPromise = (async () => {
+        if (!window.pdfjsLib) throw new Error('lib');
+        const r = await fetch(WORKER_URL);
+        if (!r.ok) throw new Error('worker');
+        const code = await r.text();
+        pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      })();
+      workerPromise.catch(() => { workerPromise = null; });
+      return workerPromise;
+    }
+
+    // ---- Ghép các mảnh chữ của một trang thành dòng, đoạn ----
+    function pageText(list) {
+      let out = '', lastY = null, lastEnd = null, lastH = 0, eol = false;
+      list.forEach((it) => {
+        if (typeof it.str !== 'string') return;
+        const t = it.transform, x = t[4], y = t[5];
+        const h = Math.abs(t[3]) || it.height || 10;
+        if (lastY !== null && it.str !== '') {
+          const dy = Math.abs(y - lastY), hh = Math.max(h, lastH);
+          if (dy > hh * 0.5) out += dy > hh * 1.9 ? '\n\n' : '\n';   // khoảng cách lớn: sang đoạn mới
+          else if (eol) out += '\n';
+          else if (lastEnd !== null && x - lastEnd > hh * 0.15 && !/\s$/.test(out) && !/^\s/.test(it.str)) out += ' ';
+        }
+        if (it.str !== '') { out += it.str; lastY = y; lastEnd = x + it.width; lastH = h; eol = false; }
+        if (it.hasEOL) eol = true;
+      });
+      return out;
+    }
+    function tidy(s) {
+      return s.normalize('NFC').replace(/ /g, ' ').replace(/­/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+    }
+    function joinLines(s) {
+      const out = [];
+      let buf = '';
+      s.split('\n').forEach((ln) => {
+        const t = ln.trim();
+        if (!t) { if (buf) { out.push(buf); buf = ''; } out.push(''); return; }
+        if (!buf) { buf = t; return; }
+        if (/[.!?:;…)"”»]$/u.test(buf) || /^([-•*·●▪–—]|\d+[.)])\s/u.test(t)) { out.push(buf); buf = t; } else buf += ' ' + t;
+      });
+      if (buf) out.push(buf);
+      return out.join('\n');
+    }
+
+    // ---- Khoảng trang: "1-3, 5, 8-10" ----
+    function parseRange(s) {
+      s = s.trim();
+      if (!s) return { all: true };
+      const rs = [];
+      const parts = s.split(/\s*[,;]\s*/);
+      for (let i = 0; i < parts.length; i++) {
+        const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(parts[i]);
+        if (!m) return { err: 'Khoảng trang chưa đúng. Ví dụ: 1-3, 5, 8-10' };
+        const a = +m[1], b = m[2] ? +m[2] : a;
+        if (a < 1 || b < a) return { err: 'Số trang phải từ 1 trở lên và trang đầu không lớn hơn trang cuối.' };
+        rs.push([a, b]);
+      }
+      return { rs: rs };
+    }
+    const inRange = (n, pr) => pr.all || pr.err || pr.rs.some((r) => n >= r[0] && n <= r[1]);
+
+    // Dựng văn bản đầu ra theo tuỳ chọn hiện tại (không cần đọc lại PDF)
+    function build(it) {
+      const pr = parseRange($('range').value), parts = [];
+      it.raw.forEach((t, i) => {
+        const n = i + 1;
+        if (!inRange(n, pr)) return;
+        let s = tidy(t);
+        if ($('optJoin').checked) s = joinLines(s);
+        s = s.trim();
+        parts.push($('optSep').checked ? '--- Trang ' + n + ' ---\n' + s : s);
+      });
+      return parts.join('\n\n');
+    }
+
+    // ---- Đọc PDF ----
+    async function run(it, pw) {
+      it.status = 'run'; it.progress = 0; it.err = ''; renderList();
+      let doc;
+      try {
+        await initPdf();
+        const buf = new Uint8Array(await it.file.arrayBuffer());
+        doc = await pdfjsLib.getDocument({ data: buf, password: pw || undefined, disableFontFace: true, isEvalSupported: false }).promise;
+      } catch (e) {
+        if (e && e.name === 'PasswordException') {
+          it.status = 'pw'; it.err = e.code === 2 ? 'Mật khẩu chưa đúng, hãy thử lại.' : 'File PDF này có mật khẩu. Nhập mật khẩu để mở.';
+        } else if (e && (e.message === 'lib' || e.message === 'worker' || e.name === 'TypeError')) {
+          it.status = 'err'; it.err = 'Không tải được thư viện đọc PDF. Hãy kiểm tra kết nối mạng rồi tải lại trang.';
+        } else {
+          it.status = 'err'; it.err = 'Không đọc được file này. File có thể bị hỏng hoặc không phải PDF hợp lệ.';
+        }
+        renderList(); return;
+      }
+      it.pages = doc.numPages; it.raw = [];
+      try {
+        for (let n = 1; n <= doc.numPages; n++) {
+          if (it.removed) break;
+          const pg = await doc.getPage(n);
+          const tc = await pg.getTextContent();
+          it.raw.push(pageText(tc.items));
+          pg.cleanup();
+          it.progress = n / doc.numPages;
+          updateBar(it);
+        }
+      } catch (e) {
+        it.status = 'err'; it.err = 'Có lỗi khi đọc nội dung các trang. File có thể bị hỏng.';
+      }
+      try { doc.destroy(); } catch (e) {}
+      if (it.removed) return;
+      if (it.status !== 'err') it.status = it.raw.join('').trim() ? 'done' : 'empty';
+      if (!selId || !items.some((q) => q.id === selId)) selId = it.id;
+      renderList(); refreshOutput();
+    }
+    async function pump() {
+      if (running) return;
+      running = true;
+      while (queue.length) {
+        const j = queue.shift();
+        if (!j.it.removed) await run(j.it, j.pw);
+      }
+      running = false;
+    }
+
+    // ---- Danh sách file ----
+    function statusText(it) {
+      if (it.status === 'wait') return 'Đang chờ…';
+      if (it.status === 'run') return 'Đang đọc… ' + Math.round(it.progress * 100) + '%';
+      if (it.status === 'done') return nf(it.pages) + ' trang · xong';
+      if (it.status === 'empty') return 'Không có chữ để trích xuất';
+      return it.err;
+    }
+    function updateBar(it) {
+      if (it.barEl) { it.barEl.style.width = Math.round(it.progress * 100) + '%'; it.barEl.parentNode.setAttribute('aria-valuenow', Math.round(it.progress * 100)); }
+      if (it.stEl) it.stEl.textContent = statusText(it);
+    }
+    function renderList() {
+      const l = $('list');
+      l.textContent = '';
+      if (!items.length) { l.appendChild(el('p', 'mt-2 text-sm text-slate-500', 'Chưa có file nào.')); }
+      items.forEach((it) => {
+        const d = el('div', 'fi' + (it.id === selId ? ' on' : ''));
+        const head = el('div', 'fh');
+        const nm = el('button', 'fname', it.file.name); nm.type = 'button'; nm.dataset.sel = it.id; nm.title = it.file.name;
+        head.appendChild(nm); head.appendChild(el('span', 'fsz', fmtSize(it.file.size)));
+        d.appendChild(head);
+        const st = el('p', 'fst' + (it.status === 'err' || it.status === 'pw' ? ' err' : ''), statusText(it));
+        d.appendChild(st); it.stEl = st;
+        if (it.status === 'run' || it.status === 'wait') {
+          const bar = el('div', 'bar'); bar.setAttribute('role', 'progressbar');
+          bar.setAttribute('aria-label', 'Tiến trình đọc ' + it.file.name);
+          bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', Math.round(it.progress * 100));
+          const i = document.createElement('i'); i.style.width = Math.round(it.progress * 100) + '%'; bar.appendChild(i);
+          d.appendChild(bar); it.barEl = i;
+        }
+        if (it.status === 'pw') {
+          const inp = el('input', 'pw'); inp.type = 'password'; inp.autocomplete = 'off';
+          inp.setAttribute('aria-label', 'Mật khẩu của file ' + it.file.name); inp.dataset.pwFor = it.id;
+          const go = el('button', 'pwb', 'Mở khoá'); go.type = 'button'; go.dataset.unlock = it.id;
+          go.style.marginTop = '8px';
+          d.appendChild(inp); d.appendChild(go);
+        }
+        const act = el('div', 'fa');
+        const rm = el('button', null, 'Xoá'); rm.type = 'button'; rm.dataset.del = it.id; rm.setAttribute('aria-label', 'Xoá ' + it.file.name);
+        act.appendChild(rm); d.appendChild(act);
+        l.appendChild(d);
+      });
+      $('dlAll').hidden = items.filter((i) => i.status === 'done').length < 2;
+    }
+    $('list').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.sel) { selId = +b.dataset.sel; renderList(); refreshOutput(); }
+      else if (b.dataset.del) {
+        const id = +b.dataset.del, it = items.find((q) => q.id === id);
+        if (it) it.removed = true;
+        items = items.filter((q) => q.id !== id);
+        if (selId === id) { const f = items.find((q) => q.status === 'done'); selId = f ? f.id : 0; }
+        renderList(); refreshOutput();
+      } else if (b.dataset.unlock) {
+        const id = +b.dataset.unlock, it = items.find((q) => q.id === id);
+        const inp = document.querySelector('input[data-pw-for="' + id + '"]');
+        if (it && inp) { it.status = 'wait'; queue.push({ it: it, pw: inp.value }); renderList(); pump(); }
+      }
+    });
+    $('list').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.dataset && e.target.dataset.pwFor) {
+        const b = document.querySelector('button[data-unlock="' + e.target.dataset.pwFor + '"]'); if (b) b.click();
+      }
+    });
+
+    // ---- Khu vực kết quả ----
+    function refreshOutput() {
+      const it = items.find((q) => q.id === selId), ta = $('out'), note = $('note');
+      note.className = 'mt-2 min-h-5 text-sm text-slate-500';
+      if (!it) {
+        ta.value = ''; note.textContent = 'Chọn file PDF để bắt đầu.';
+        $('stPages').textContent = '—'; $('stChars').textContent = '—'; $('stWords').textContent = '—';
+        return;
+      }
+      if (it.status === 'done') {
+        const s = build(it);
+        ta.value = s;
+        const pr = parseRange($('range').value);
+        let shown = it.raw.length;
+        if (!pr.all && !pr.err) shown = it.raw.filter((_, i) => inRange(i + 1, pr)).length;
+        note.textContent = s.trim() ? 'Đang xem: ' + it.file.name : 'Không có trang nào của file này nằm trong khoảng đã chọn.';
+        $('stPages').textContent = shown === it.pages ? nf(it.pages) : nf(shown) + '/' + nf(it.pages);
+        $('stChars').textContent = nf(s.length);
+        $('stWords').textContent = nf(s.trim() ? s.trim().split(/\s+/).length : 0);
+      } else {
+        ta.value = '';
+        if (it.status === 'empty') {
+          note.className = 'mt-2 min-h-5 text-sm err';
+          note.textContent = 'File này không có lớp chữ (có thể là PDF scan hoặc ảnh chụp). Công cụ không có OCR nên không đọc được chữ trong ảnh.';
+        } else note.textContent = statusText(it);
+        $('stPages').textContent = it.pages ? nf(it.pages) : '—'; $('stChars').textContent = '—'; $('stWords').textContent = '—';
+      }
+    }
+    function checkRange() {
+      const pr = parseRange($('range').value), m = $('rangeMsg');
+      m.textContent = pr.err || ''; m.className = 'mt-1 min-h-5 text-sm ' + (pr.err ? 'err' : '');
+      refreshOutput();
+    }
+    ['optSep', 'optJoin'].forEach((id) => $(id).addEventListener('change', refreshOutput));
+    $('range').addEventListener('input', checkRange);
+
+    const baseName = (it) => it.file.name.replace(/\.pdf$/i, '') || 'van-ban';
+    const toBlob = (s) => new Blob([$('optBom').checked ? '﻿' : '', s], { type: 'text/plain;charset=utf-8' });
+    function current() { const it = items.find((q) => q.id === selId); return it && it.status === 'done' ? it : null; }
+
+    $('dl').addEventListener('click', () => {
+      const it = current();
+      if (!it) { say('Chưa có văn bản để tải. Hãy chọn một file đã đọc xong.', 'err'); return; }
+      const b = toBlob($('out').value), name = baseName(it) + '.txt';
+      gbDownload(b, name);
+      say('Đã tạo ' + name + ' (' + fmtSize(b.size) + ').', 'ok');
+    });
+    $('cp').addEventListener('click', async () => {
+      if (!current() || !$('out').value) { say('Chưa có văn bản để sao chép.', 'err'); return; }
+      const ok = await gbCopy($('out').value);
+      say(ok ? 'Đã sao chép văn bản vào bộ nhớ tạm.' : 'Trình duyệt không cho sao chép. Hãy bôi đen văn bản rồi bấm Ctrl+C.', ok ? 'ok' : 'err');
+    });
+    $('dlAll').addEventListener('click', async () => {
+      if (!window.JSZip) { say('Không tải được thư viện nén zip. Hãy tải từng file TXT.', 'err'); return; }
+      const zip = new JSZip(), used = {};
+      items.filter((i) => i.status === 'done').forEach((it) => {
+        let n = baseName(it), k = used[n] = (used[n] || 0) + 1;
+        if (k > 1) n += '-' + k;
+        zip.file(n + '.txt', (($('optBom').checked ? '﻿' : '') + build(it)));
+      });
+      try {
+        const blob = await zip.generateAsync({ type: 'blob' });
+        gbDownload(blob, 'trich-xuat-pdf.zip');
+        say('Đã tạo trich-xuat-pdf.zip (' + fmtSize(blob.size) + ').', 'ok');
+      } catch (e) { say('Không tạo được file zip. Hãy tải từng file TXT.', 'err'); }
+    });
+
+    // ---- Thêm file ----
+    function addFiles(files) {
+      const errs = [];
+      let added = 0;
+      Array.prototype.forEach.call(files, (f) => {
+        if (items.length >= MAX_FILES) { if (!errs.some((x) => x.indexOf('tối đa') >= 0)) errs.push('Chỉ xử lý tối đa ' + MAX_FILES + ' file một lần.'); return; }
+        if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { errs.push(f.name + ': không phải file PDF.'); return; }
+        if (f.size > MAX_FILE) { errs.push(f.name + ': nặng ' + fmtSize(f.size) + ', vượt giới hạn 50 MB.'); return; }
+        const it = { id: nextId++, file: f, status: 'wait', progress: 0, pages: 0, raw: [], err: '' };
+        items.push(it); queue.push({ it: it, pw: '' }); added++;
+      });
+      say(errs.join(' '), errs.length ? 'err' : '');
+      if (added) { renderList(); refreshOutput(); pump(); }
+    }
+    $('pick').addEventListener('click', () => $('file').click());
+    $('file').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+    document.addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('dz-on'); });
+    document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('dz-on'); });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault(); $('drop').classList.remove('dz-on');
+      if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    });
+
+    // ---- File PDF mẫu (2 trang, tạo ngay trong trình duyệt) để có kết quả khi vừa mở ----
+    function samplePdf() {
+      const pages = [
+        [['Trich xuat van ban PDF', 20], ['Day la file PDF mau, duoc tao ngay trong trinh duyet.', 12], ['Hay chon file PDF cua ban de lay noi dung chu thanh file TXT.', 12]],
+        [['Trang 2', 20], ['Moi trang duoc ngan cach bang mot dong rieng.', 12], ['Neu file PDF la ban scan, tuc la anh chup, thi cong cu khong doc duoc chu.', 12]]
+      ];
+      const objs = [];
+      objs[1] = '<</Type/Catalog/Pages 2 0 R>>';
+      objs[2] = '<</Type/Pages/Kids[3 0 R 5 0 R]/Count 2>>';
+      pages.forEach((lines, i) => {
+        const pn = 3 + i * 2, cn = pn + 1;
+        objs[pn] = '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents ' + cn + ' 0 R/Resources<</Font<</F1 7 0 R>>>>>>';
+        let s = '', y = 780;
+        lines.forEach((ln) => {
+          s += 'BT /F1 ' + ln[1] + ' Tf 1 0 0 1 56 ' + y + ' Tm (' + ln[0].replace(/[()\\]/g, '') + ') Tj ET\n';
+          y -= ln[1] > 14 ? 44 : 22;
+        });
+        objs[cn] = '<</Length ' + s.length + '>>\nstream\n' + s + 'endstream';
+      });
+      objs[7] = '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>';
+      let pdf = '%PDF-1.4\n';
+      const off = [];
+      for (let i = 1; i <= 7; i++) { off[i] = pdf.length; pdf += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+      const xr = pdf.length;
+      pdf += 'xref\n0 8\n0000000000 65535 f \n';
+      for (let i = 1; i <= 7; i++) pdf += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+      pdf += 'trailer\n<</Size 8/Root 1 0 R>>\nstartxref\n' + xr + '\n%%EOF';
+      return new File([pdf], 'mau-trich-xuat.pdf', { type: 'application/pdf' });
+    }
+
+    renderList(); refreshOutput();
+    addFiles([samplePdf()]);
+  })();
+</script>
+</body>
+</html>

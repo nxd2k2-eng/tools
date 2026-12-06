@@ -1,0 +1,783 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/ky-ten-pdf-online.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ký tên PDF online — Vẽ & chèn chữ ký vào PDF</title>
+<meta name="description" content="Ký tên PDF trực tiếp trên trình duyệt bằng cách vẽ chữ ký tay hoặc tải ảnh chữ ký. Chọn trang, căn vị trí, chỉnh kích thước và tải file PDF ngay.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC CHỌN FILE PDF -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn file PDF cần ký tên</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ PDF · Tối đa 50MB/file · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả file PDF" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả file PDF vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang nạp sẵn tài liệu PDF mẫu để bạn thử vẽ chữ ký và đặt vào trang ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn file PDF
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng PDF mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- TẠO CHỮ KÝ & CHÈN VÀO PDF -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT CHỮ KÝ & VỊ TRÍ -->
+      <section aria-labelledby="heading-sig" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-6">
+        <h2 id="heading-sig" class="text-base font-bold text-ink">2. Tạo chữ ký & chọn vị trí đặt</h2>
+
+        <!-- CHẾ ĐỘ CHỮ KÝ -->
+        <div class="space-y-1.5">
+          <span class="block text-sm font-medium text-ink">Nguồn chữ ký</span>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Chọn nguồn chữ ký">
+            <button type="button" data-sigmode="draw" class="sigmode-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink">Vẽ chữ ký</button>
+            <button type="button" data-sigmode="upload" class="sigmode-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary">Tải ảnh chữ ký</button>
+          </div>
+        </div>
+
+        <!-- VÙNG VẼ CHỮ KÝ -->
+        <div id="drawPanel" class="space-y-2.5 rounded-xl bg-slate-50 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="sigColor" class="text-xs font-semibold text-ink">Màu mực ký</label>
+            <div class="flex items-center gap-2">
+              <select id="sigColor" class="rounded-lg border border-neutral bg-white px-2.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-primary">
+                <option value="#0f172a">Xanh đen / Đen đậm</option>
+                <option value="#1d4ed8">Xanh dương</option>
+                <option value="#b91c1c">Đỏ mực</option>
+              </select>
+              <button id="clearSigBtn" type="button" class="min-h-11 rounded-lg border border-neutral bg-white px-3 text-xs font-semibold text-slate-700 hover:border-primary hover:text-ink">
+                Xoá nét vẽ
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-xl border border-neutral bg-white">
+            <canvas id="sigCanvas" width="460" height="150" aria-label="Khung vẽ chữ ký tay" class="h-36 w-full cursor-crosshair touch-none"></canvas>
+          </div>
+          <p class="text-[11px] text-slate-500">Kéo chuột hoặc chạm ngón tay / bút cảm ứng để ký lên khung trắng.</p>
+        </div>
+
+        <!-- TẢI ẢNH CHỮ KÝ -->
+        <div id="uploadPanel" class="hidden space-y-3 rounded-xl bg-slate-50 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink">Ảnh chữ ký (PNG nền trong suốt hoặc JPG)</span>
+            <label for="sigFileInput" class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-ink hover:border-primary">
+              Chọn ảnh chữ ký
+            </label>
+            <input id="sigFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+          </div>
+          <div id="sigUploadError" role="alert" class="hidden rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+          <div class="flex items-center gap-3 rounded-xl border border-neutral bg-white p-2.5">
+            <img id="uploadedSigThumb" alt="Ảnh chữ ký đã chọn" class="h-14 w-28 object-contain">
+            <span id="uploadedSigName" class="truncate text-xs text-slate-500">Chưa chọn ảnh chữ ký mới</span>
+          </div>
+        </div>
+
+        <!-- CHỌN TRANG, VỊ TRÍ & KÍCH THƯỚC CHỮ KÝ -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="targetPageSelect" class="mb-1 block text-sm font-medium text-ink">Trang cần chèn chữ ký</label>
+            <select id="targetPageSelect" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60"></select>
+          </div>
+          <div>
+            <label for="sigWidthPct" class="mb-1 block text-sm font-medium text-ink">Kích thước chữ ký: <span id="sigWidthPctVal">26</span>%</label>
+            <input id="sigWidthPct" type="range" min="10" max="60" value="26" class="mt-2.5 w-full accent-amber-400">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="block text-sm font-medium text-ink">Vị trí chữ ký trên trang</span>
+          <div id="posGrid" class="grid grid-cols-3 gap-1.5" role="group" aria-label="Chọn vị trí chữ ký">
+            <button type="button" data-pos="top-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên trái</button>
+            <button type="button" data-pos="top-center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên giữa</button>
+            <button type="button" data-pos="top-right" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Trên phải</button>
+            <button type="button" data-pos="middle-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Giữa trái</button>
+            <button type="button" data-pos="center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Chính giữa</button>
+            <button type="button" data-pos="middle-right" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Giữa phải</button>
+            <button type="button" data-pos="bottom-left" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Dưới trái</button>
+            <button type="button" data-pos="bottom-center" class="pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary">Dưới giữa</button>
+            <button type="button" data-pos="bottom-right" class="pos-btn min-h-11 rounded-lg bg-primary text-xs font-bold text-ink">Dưới phải</button>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <button id="signDownloadBtn" type="button" class="w-full min-h-11 rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chèn chữ ký & tải file PDF
+          </button>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-slate-50 p-3">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="progressLabel">Đang chèn chữ ký vào PDF...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT THÔNG TIN TÀI LIỆU & MÔ PHỎNG TRANG KÝ -->
+      <section aria-labelledby="heading-preview" class="space-y-4 lg:col-span-6">
+        <h2 id="heading-preview" class="text-base font-bold text-ink">3. Thông tin tài liệu & mô phỏng trang ký</h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tên file</div>
+            <div id="infoName" class="mt-1 truncate text-sm font-bold text-ink">bien-ban-mau.pdf</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tổng số trang</div>
+            <div id="infoPages" class="mt-1 text-sm font-bold text-ink">2 trang</div>
+          </div>
+          <div class="rounded-xl bg-primary-soft p-4">
+            <div class="text-xs text-primary-ink">Dung lượng gốc</div>
+            <div id="infoSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <div class="space-y-2 rounded-2xl border border-neutral bg-slate-50/70 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink">Mô phỏng vị trí chữ ký trên <span id="mockPageLabel">Trang 2</span></span>
+            <span class="text-xs text-slate-500">Xem trước bố cục</span>
+          </div>
+
+          <div class="flex justify-center py-2">
+            <div class="relative h-72 w-52 overflow-hidden rounded-lg border border-neutral bg-white p-5 shadow-sm">
+              <div class="space-y-2 pt-2">
+                <div class="h-2.5 w-2/3 rounded bg-slate-200"></div>
+                <div class="h-2 w-full rounded bg-slate-100"></div>
+                <div class="h-2 w-5/6 rounded bg-slate-100"></div>
+                <div class="h-2 w-3/4 rounded bg-slate-100"></div>
+              </div>
+              <div class="mt-6 space-y-2">
+                <div class="h-2 w-full rounded bg-slate-100"></div>
+                <div class="h-2 w-4/5 rounded bg-slate-100"></div>
+              </div>
+
+              <!-- Hình ảnh chữ ký mô phỏng -->
+              <img id="mockSigImg" alt="Mô phỏng chữ ký trên trang PDF" class="pointer-events-none hidden object-contain">
+              <div id="mockEmptySig" class="pointer-events-none absolute bottom-4 right-4 rounded border border-dashed border-slate-300 px-2 py-1 text-[10px] text-slate-400">
+                Chữ ký đặt tại đây
+              </div>
+            </div>
+          </div>
+
+          <p class="text-center text-xs text-slate-500">Chữ ký được nhúng trực tiếp vào trang PDF đã chọn khi tải file về.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ KÝ TÊN PDF ONLINE ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+  const state = {
+    pdfBytes: null,
+    fileName: 'bien-ban-mau.pdf',
+    fileSize: 0,
+    pageCount: 2,
+    targetPageIdx: 1, // Mặc định trang cuối (trang 2)
+    sigMode: 'draw', // 'draw' | 'upload'
+    sigColor: '#0f172a',
+    hasDrawnStroke: false,
+    drawnDataUrl: '',
+    uploadedSigDataUrl: '',
+    uploadedSigName: '',
+    activeSigDataUrl: '',
+    sigWidthPct: 26,
+    position: 'bottom-right',
+    drawing: false,
+    lastPt: null
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    sigmodeBtns: document.querySelectorAll('.sigmode-btn'),
+    drawPanel: document.getElementById('drawPanel'),
+    uploadPanel: document.getElementById('uploadPanel'),
+    sigColor: document.getElementById('sigColor'),
+    clearSigBtn: document.getElementById('clearSigBtn'),
+    sigCanvas: document.getElementById('sigCanvas'),
+    sigFileInput: document.getElementById('sigFileInput'),
+    sigUploadError: document.getElementById('sigUploadError'),
+    uploadedSigThumb: document.getElementById('uploadedSigThumb'),
+    uploadedSigName: document.getElementById('uploadedSigName'),
+    targetPageSelect: document.getElementById('targetPageSelect'),
+    sigWidthPct: document.getElementById('sigWidthPct'),
+    sigWidthPctVal: document.getElementById('sigWidthPctVal'),
+    posBtns: document.querySelectorAll('.pos-btn'),
+    signDownloadBtn: document.getElementById('signDownloadBtn'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    progressPct: document.getElementById('progressPct'),
+    progressBar: document.getElementById('progressBar'),
+    infoName: document.getElementById('infoName'),
+    infoPages: document.getElementById('infoPages'),
+    infoSize: document.getElementById('infoSize'),
+    mockPageLabel: document.getElementById('mockPageLabel'),
+    mockSigImg: document.getElementById('mockSigImg'),
+    mockEmptySig: document.getElementById('mockEmptySig')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function showSigUploadError(msg) {
+    if (!msg) {
+      els.sigUploadError.classList.add('hidden');
+      els.sigUploadError.textContent = '';
+      return;
+    }
+    els.sigUploadError.textContent = msg;
+    els.sigUploadError.classList.remove('hidden');
+  }
+
+  // Tạo chữ ký mẫu trên khung vẽ ngay khi mở để người dùng xem trước được ngay
+  function drawSampleSignature() {
+    const ctx = els.sigCanvas.getContext('2d');
+    ctx.clearRect(0, 0, els.sigCanvas.width, els.sigCanvas.height);
+    ctx.save();
+    ctx.strokeStyle = state.sigColor;
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(75, 95);
+    ctx.bezierCurveTo(115, 35, 145, 35, 160, 92);
+    ctx.bezierCurveTo(175, 125, 200, 55, 235, 82);
+    ctx.bezierCurveTo(265, 105, 295, 52, 345, 76);
+    ctx.stroke();
+
+    // Nét gạch chân đặc trưng của chữ ký
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(120, 114);
+    ctx.lineTo(360, 106);
+    ctx.stroke();
+    ctx.restore();
+
+    state.hasDrawnStroke = true;
+    state.drawnDataUrl = els.sigCanvas.toDataURL('image/png');
+    syncActiveSignature();
+  }
+
+  function syncActiveSignature() {
+    if (state.sigMode === 'upload') {
+      state.activeSigDataUrl = state.uploadedSigDataUrl || '';
+    } else {
+      state.activeSigDataUrl = state.hasDrawnStroke ? state.drawnDataUrl : '';
+    }
+    updateMockPreview();
+  }
+
+  function updateMockPreview() {
+    els.infoName.textContent = state.fileName;
+    els.infoPages.textContent = `${state.pageCount.toLocaleString('vi-VN')} trang`;
+    els.infoSize.textContent = formatBytes(state.fileSize);
+    els.mockPageLabel.textContent = `Trang ${state.targetPageIdx + 1}`;
+
+    if (!state.activeSigDataUrl) {
+      els.mockSigImg.classList.add('hidden');
+      els.mockEmptySig.classList.remove('hidden');
+      return;
+    }
+
+    els.mockEmptySig.classList.add('hidden');
+    els.mockSigImg.classList.remove('hidden');
+    els.mockSigImg.src = state.activeSigDataUrl;
+
+    const widthPx = Math.max(24, Math.round((state.sigWidthPct / 100) * 208));
+    els.mockSigImg.style.position = 'absolute';
+    els.mockSigImg.style.width = `${widthPx}px`;
+    els.mockSigImg.style.height = 'auto';
+
+    els.mockSigImg.style.top = 'auto';
+    els.mockSigImg.style.bottom = 'auto';
+    els.mockSigImg.style.left = 'auto';
+    els.mockSigImg.style.right = 'auto';
+    els.mockSigImg.style.transform = 'none';
+
+    const margin = 16;
+    if (state.position.startsWith('top')) {
+      els.mockSigImg.style.top = `${margin}px`;
+    } else if (state.position.startsWith('middle')) {
+      els.mockSigImg.style.top = '50%';
+      els.mockSigImg.style.transform = 'translateY(-50%)';
+    } else {
+      els.mockSigImg.style.bottom = `${margin}px`;
+    }
+
+    if (state.position.endsWith('left')) {
+      els.mockSigImg.style.left = `${margin}px`;
+    } else if (state.position.endsWith('right')) {
+      els.mockSigImg.style.right = `${margin}px`;
+    } else {
+      els.mockSigImg.style.left = '50%';
+      els.mockSigImg.style.transform = state.position.startsWith('middle')
+        ? 'translate(-50%, -50%)'
+        : 'translateX(-50%)';
+    }
+  }
+
+  function rebuildPageSelect() {
+    els.targetPageSelect.innerHTML = '';
+    for (let i = 0; i < state.pageCount; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = i === state.pageCount - 1 && state.pageCount > 1
+        ? `Trang ${i + 1} (trang cuối)`
+        : `Trang ${i + 1}`;
+      if (i === state.targetPageIdx) opt.selected = true;
+      els.targetPageSelect.appendChild(opt);
+    }
+  }
+
+  async function createSamplePdf() {
+    if (typeof PDFLib === 'undefined') return null;
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+    const p1 = doc.addPage([595.28, 841.89]);
+    p1.drawText('BIEN BAN XAC NHAN MAU - TRANG 1', {
+      x: 60, y: 745, size: 16, font: fontBold, color: rgb(0.06, 0.09, 0.16)
+    });
+    p1.drawText('Noi dung tom tat tai lieu mau dung de thu chuc nang ky ten PDF.', {
+      x: 60, y: 710, size: 11, font: fontReg, color: rgb(0.28, 0.33, 0.41)
+    });
+
+    const p2 = doc.addPage([595.28, 841.89]);
+    p2.drawText('PHAN XAC NHAN VA KY TEN - TRANG 2', {
+      x: 60, y: 745, size: 16, font: fontBold, color: rgb(0.06, 0.09, 0.16)
+    });
+    p2.drawText('Nguoi ky xac nhan thong tin tren tai lieu mau.', {
+      x: 60, y: 710, size: 11, font: fontReg, color: rgb(0.28, 0.33, 0.41)
+    });
+
+    const bytes = await doc.save();
+    return {
+      bytes,
+      name: 'bien-ban-mau.pdf',
+      size: bytes.byteLength,
+      pageCount: 2
+    };
+  }
+
+  async function loadPdfFile(file) {
+    showError('');
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      showError(`"${file.name}" không phải file PDF hợp lệ.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`);
+      return;
+    }
+    if (typeof PDFLib === 'undefined') {
+      showError('Thư viện xử lý PDF chưa tải xong. Vui lòng thử lại.');
+      return;
+    }
+
+    try {
+      const buf = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      const pdfDoc = await PDFLib.PDFDocument.load(uint8, { ignoreEncryption: false });
+      const count = pdfDoc.getPageCount();
+      if (count < 1) {
+        showError('File PDF không có trang nào.');
+        return;
+      }
+
+      state.pdfBytes = uint8;
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.pageCount = count;
+      state.targetPageIdx = count - 1;
+
+      rebuildPageSelect();
+      updateMockPreview();
+      showStatus(`Đã tải "${file.name}" (${count} trang, ${formatBytes(file.size)}).`);
+    } catch (err) {
+      showError(`Không thể mở file PDF "${file.name}". File có thể bị hỏng hoặc khoá mật khẩu.`);
+    }
+  }
+
+  function dataUrlToUint8Array(dataUrl) {
+    const base64 = (dataUrl.split(',')[1] || '');
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function handleSignAndDownload() {
+    showError('');
+    if (!state.pdfBytes) {
+      showError('Chưa có file PDF để ký tên.');
+      return;
+    }
+    if (!state.activeSigDataUrl) {
+      showError('Vui lòng vẽ chữ ký hoặc tải ảnh chữ ký trước khi xuất file PDF.');
+      return;
+    }
+    if (typeof PDFLib === 'undefined') {
+      showError('Thư viện pdf-lib chưa tải xong.');
+      return;
+    }
+
+    const { PDFDocument } = PDFLib;
+    els.signDownloadBtn.disabled = true;
+    els.progressWrap.classList.remove('hidden');
+
+    try {
+      els.progressLabel.textContent = 'Đang nạp tài liệu PDF...';
+      els.progressPct.textContent = '25%';
+      els.progressBar.style.width = '25%';
+
+      const pdfDoc = await PDFDocument.load(state.pdfBytes);
+      const pages = pdfDoc.getPages();
+      const idx = Math.max(0, Math.min(pages.length - 1, state.targetPageIdx));
+      const page = pages[idx];
+      const { width: pageW, height: pageH } = page.getSize();
+
+      els.progressLabel.textContent = 'Đang nhúng chữ ký vào trang...';
+      els.progressPct.textContent = '60%';
+      els.progressBar.style.width = '60%';
+
+      const sigBytes = dataUrlToUint8Array(state.activeSigDataUrl);
+      const isJpeg = state.activeSigDataUrl.startsWith('data:image/jpeg');
+      const embeddedSig = isJpeg
+        ? await pdfDoc.embedJpg(sigBytes)
+        : await pdfDoc.embedPng(sigBytes);
+
+      const ratio = embeddedSig.height / (embeddedSig.width || 1);
+      const sigW = Math.max(36, (state.sigWidthPct / 100) * pageW);
+      const sigH = sigW * ratio;
+      const margin = Math.max(24, Math.min(pageW, pageH) * 0.05);
+
+      let x = pageW - margin - sigW;
+      if (state.position.endsWith('left')) {
+        x = margin;
+      } else if (state.position.endsWith('center')) {
+        x = (pageW - sigW) / 2;
+      }
+
+      let y = margin;
+      if (state.position.startsWith('top')) {
+        y = pageH - margin - sigH;
+      } else if (state.position.startsWith('middle')) {
+        y = (pageH - sigH) / 2;
+      }
+
+      page.drawImage(embeddedSig, {
+        x: Math.max(4, x),
+        y: Math.max(4, y),
+        width: sigW,
+        height: sigH
+      });
+
+      els.progressLabel.textContent = 'Đang xuất file PDF đã ký...';
+      els.progressPct.textContent = '90%';
+      els.progressBar.style.width = '90%';
+
+      const outBytes = await pdfDoc.save();
+      const baseName = state.fileName.replace(/\.pdf$/i, '');
+      const outName = `${baseName}-da-ky.pdf`;
+
+      els.progressPct.textContent = '100%';
+      els.progressBar.style.width = '100%';
+
+      gbDownload(outBytes, outName, 'application/pdf');
+      showStatus(`Đã chèn chữ ký vào trang ${idx + 1} và tải về "${outName}".`);
+    } catch (err) {
+      showError('Có lỗi khi chèn chữ ký vào file PDF. File có thể bị khoá hoặc không hỗ trợ.');
+    } finally {
+      els.signDownloadBtn.disabled = false;
+      setTimeout(() => {
+        els.progressWrap.classList.add('hidden');
+        els.progressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- SỰ KIỆN VẼ CHỮ KÝ ---
+  function getSigCanvasPoint(e) {
+    const rect = els.sigCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    const x = ((e.clientX - rect.left) / rect.width) * els.sigCanvas.width;
+    const y = ((e.clientY - rect.top) / rect.height) * els.sigCanvas.height;
+    return { x, y };
+  }
+
+  els.sigCanvas.addEventListener('pointerdown', (e) => {
+    els.sigCanvas.setPointerCapture(e.pointerId);
+    const pt = getSigCanvasPoint(e);
+    state.drawing = true;
+    state.lastPt = pt;
+
+    if (!state.hasDrawnStroke) {
+      const ctx = els.sigCanvas.getContext('2d');
+      ctx.clearRect(0, 0, els.sigCanvas.width, els.sigCanvas.height);
+    }
+  });
+
+  els.sigCanvas.addEventListener('pointermove', (e) => {
+    if (!state.drawing || !state.lastPt) return;
+    const pt = getSigCanvasPoint(e);
+    const ctx = els.sigCanvas.getContext('2d');
+    ctx.save();
+    ctx.strokeStyle = state.sigColor;
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(state.lastPt.x, state.lastPt.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+    ctx.restore();
+
+    state.lastPt = pt;
+    state.hasDrawnStroke = true;
+  });
+
+  function stopDrawing(e) {
+    if (!state.drawing) return;
+    state.drawing = false;
+    state.lastPt = null;
+    if (els.sigCanvas.hasPointerCapture && els.sigCanvas.hasPointerCapture(e.pointerId)) {
+      els.sigCanvas.releasePointerCapture(e.pointerId);
+    }
+    if (state.hasDrawnStroke) {
+      state.drawnDataUrl = els.sigCanvas.toDataURL('image/png');
+      syncActiveSignature();
+    }
+  }
+
+  els.sigCanvas.addEventListener('pointerup', stopDrawing);
+  els.sigCanvas.addEventListener('pointercancel', stopDrawing);
+
+  els.clearSigBtn.addEventListener('click', () => {
+    const ctx = els.sigCanvas.getContext('2d');
+    ctx.clearRect(0, 0, els.sigCanvas.width, els.sigCanvas.height);
+    state.hasDrawnStroke = false;
+    state.drawnDataUrl = '';
+    syncActiveSignature();
+    showStatus('Đã xoá khung vẽ chữ ký.');
+  });
+
+  els.sigColor.addEventListener('change', (e) => {
+    state.sigColor = e.target.value;
+    if (state.hasDrawnStroke) {
+      drawSampleSignature();
+    }
+  });
+
+  // --- SỰ KIỆN TẢI ẢNH CHỮ KÝ ---
+  els.sigFileInput.addEventListener('change', (e) => {
+    showSigUploadError('');
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const valid = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
+    if (!valid) {
+      showSigUploadError('Chỉ hỗ trợ ảnh chữ ký định dạng PNG, JPG hoặc WebP.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showSigUploadError('Ảnh chữ ký vượt quá giới hạn 10MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.uploadedSigDataUrl = reader.result;
+      state.uploadedSigName = file.name;
+      els.uploadedSigThumb.src = reader.result;
+      els.uploadedSigName.textContent = file.name;
+      syncActiveSignature();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // --- SỰ KIỆN CHẾ ĐỘ, VỊ TRÍ & FILE PDF ---
+  function updateSigModeUI() {
+    els.sigmodeBtns.forEach((btn) => {
+      const active = btn.dataset.sigmode === state.sigMode;
+      btn.className = active
+        ? 'sigmode-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink'
+        : 'sigmode-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary';
+    });
+    els.drawPanel.classList.toggle('hidden', state.sigMode !== 'draw');
+    els.uploadPanel.classList.toggle('hidden', state.sigMode !== 'upload');
+    syncActiveSignature();
+  }
+
+  els.sigmodeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.sigMode = btn.dataset.sigmode;
+      updateSigModeUI();
+    });
+  });
+
+  function updatePosUI() {
+    els.posBtns.forEach((btn) => {
+      const active = btn.dataset.pos === state.position;
+      btn.className = active
+        ? 'pos-btn min-h-11 rounded-lg bg-primary text-xs font-bold text-ink'
+        : 'pos-btn min-h-11 rounded-lg border border-neutral bg-white text-xs font-medium hover:border-primary';
+    });
+  }
+
+  els.posBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.position = btn.dataset.pos;
+      updatePosUI();
+      updateMockPreview();
+    });
+  });
+
+  els.targetPageSelect.addEventListener('change', (e) => {
+    state.targetPageIdx = Number(e.target.value) || 0;
+    updateMockPreview();
+  });
+
+  els.sigWidthPct.addEventListener('input', (e) => {
+    state.sigWidthPct = Number(e.target.value);
+    els.sigWidthPctVal.textContent = String(state.sigWidthPct);
+    updateMockPreview();
+  });
+
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      loadPdfFile(e.target.files[0]);
+    }
+  });
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSamplePdf();
+    if (!sample) return;
+    state.pdfBytes = sample.bytes;
+    state.fileName = sample.name;
+    state.fileSize = sample.size;
+    state.pageCount = sample.pageCount;
+    state.targetPageIdx = sample.pageCount - 1;
+    rebuildPageSelect();
+    updateMockPreview();
+    showStatus('Đã nạp lại tài liệu PDF mẫu 2 trang.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      loadPdfFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  els.signDownloadBtn.addEventListener('click', handleSignAndDownload);
+
+  // Khởi tạo PDF mẫu & chữ ký mẫu ngay khi mở
+  (async function init() {
+    drawSampleSignature();
+    const sample = await createSamplePdf();
+    if (sample) {
+      state.pdfBytes = sample.bytes;
+      state.fileName = sample.name;
+      state.fileSize = sample.size;
+      state.pageCount = sample.pageCount;
+      state.targetPageIdx = sample.pageCount - 1;
+    }
+    rebuildPageSelect();
+    updateMockPreview();
+  })();
+</script>
+</body>
+</html>

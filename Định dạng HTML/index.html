@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/dinh-dang-html.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Định dạng HTML online - Làm đẹp và căn chỉnh mã HTML</title>
+<meta name="description" content="Định dạng mã HTML, làm đẹp và căn chỉnh thụt lề, dễ đọc hơn, hỗ trợ chỉnh sửa trực tiếp trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Định dạng HTML - Làm đẹp và căn chỉnh mã HTML</h2>
+
+  <label for="html-input" class="block mb-1 font-semibold">Nhập mã HTML</label>
+  <textarea id="html-input" rows="15" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm" spellcheck="false" aria-label="Mã HTML đầu vào">&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Tiêu đề&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Xin chào&lt;/h1&gt;&lt;p&gt;Đây là đoạn văn bản.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</textarea>
+
+  <div class="mt-4 flex space-x-3">
+    <button type="button" id="btn-format" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Định dạng mã HTML">Làm đẹp</button>
+    <button type="button" id="btn-clear" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary" aria-label="Xóa mã và kết quả">Xóa</button>
+  </div>
+
+  <section class="mt-6">
+    <label for="html-output" class="block mb-1 font-semibold">Mã HTML sau khi định dạng</label>
+    <pre id="html-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:200px;"></pre>
+  </section>
+
+  <div class="mt-4">
+    <button type="button" id="btn-copy" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép mã HTML đã định dạng">Sao chép mã HTML</button>
+  </div>
+</main>
+
+<script>
+  // Hàm định dạng HTML đơn giản dựa trên thụt lề
+  // Sử dụng thư viện html-beautify nhỏ gọn logic bên dưới
+  // Để không gọi api ngoài, viết hàm định dạng thủ công cơ bản
+
+  function formatHTML(html) {
+    // Loại bỏ newline dư và tạo tokens
+    html = html.trim();
+    const indentChar = '  ';
+    let result = '';
+    let indentLevel = 0;
+    const tokens = html.replace(/></g, '>\n<').split('\n');
+
+    tokens.forEach(token => {
+      if(/^<\/\w/.test(token)) indentLevel--;
+      result += indentChar.repeat(indentLevel) + token.trim() + '\n';
+      if(/^<\w[^>]*[^\/]>/.test(token) && !/^<.*\/>$/.test(token)) indentLevel++;
+    });
+    return result.trim();
+  }
+
+  const htmlInput = document.getElementById('html-input');
+  const htmlOutput = document.getElementById('html-output');
+  const btnFormat = document.getElementById('btn-format');
+  const btnClear = document.getElementById('btn-clear');
+  const btnCopy = document.getElementById('btn-copy');
+
+  function doFormat() {
+    const val = htmlInput.value.trim();
+    if(!val) {
+      htmlOutput.textContent = 'Vui lòng nhập mã HTML.';
+      return;
+    }
+    try {
+      const formatted = formatHTML(val);
+      htmlOutput.textContent = formatted;
+    } catch(e) {
+      htmlOutput.textContent = 'Lỗi khi định dạng mã HTML: ' + e.message;
+    }
+  }
+
+  btnFormat.addEventListener('click', doFormat);
+
+  btnClear.addEventListener('click', () => {
+    htmlInput.value = '';
+    htmlOutput.textContent = '';
+    htmlInput.focus();
+  });
+
+  btnCopy.addEventListener('click', async () => {
+    const text = htmlOutput.textContent.trim();
+    if(!text) return;
+    const ok = await gbCopy(text);
+    if(ok) {
+      alert('Đã sao chép mã HTML vào clipboard.');
+    } else {
+      alert('Không thể sao chép, vui lòng sao chép thủ công.');
+    }
+  });
+
+  // Hiển thị kết quả ví dụ khi mở trang
+  window.addEventListener('load', () => {
+    doFormat();
+  });
+
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/kiem-tra-toc-do-danh-may.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra tốc độ đánh máy - Đo WPM, độ chính xác, thời gian</title>
+<meta name="description" content="Kiểm tra tốc độ gõ phím trực tuyến với đo WPM, độ chính xác và thời gian gõ, giúp luyện tập và cải thiện kỹ năng đánh máy hiệu quả.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  .text-sample {
+    border: 1px solid var(--color-neutral);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--color-primary-soft);
+    font-family: var(--font-sans);
+    white-space: pre-wrap;
+    margin-bottom: 1rem;
+    user-select: none;
+  }
+  textarea {
+    resize: vertical;
+    font-family: monospace;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 8px;
+    width: 100%;
+    height: 150px;
+    margin-bottom: 1rem;
+  }
+  .stats {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  button {
+    min-height: 44px;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-3xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-6">Kiểm tra tốc độ đánh máy</h2>
+
+  <section>
+    <p class="text-sample" id="text-sample" aria-label="Đoạn văn mẫu để đánh máy">
+Tốc độ đánh máy (WPM) đo số từ thực hiện trong một phút. Độ chính xác giúp bạn biết mức độ đúng khi gõ.
+Hãy đánh theo đúng đoạn văn bên trên, đếm thời gian và xem kết quả của bạn.
+    </p>
+  </section>
+
+  <section>
+    <textarea id="typing-area" aria-label="Khu vực nhập văn bản đánh máy" placeholder="Bắt đầu gõ ở đây khi sẵn sàng..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  </section>
+
+  <section class="flex space-x-3 mb-4">
+    <button id="btn-start" class="rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Bắt đầu đánh máy">Bắt đầu</button>
+    <button id="btn-reset" class="rounded-xl border border-neutral px-5 font-semibold hover:border-primary" aria-label="Đặt lại bài kiểm tra">Đặt lại</button>
+  </section>
+
+  <section class="stats" aria-live="polite" aria-atomic="true" id="results" tabindex="0"></section>
+</main>
+
+<script>
+  const sampleText = document.getElementById('text-sample').textContent.trim();
+  const typingArea = document.getElementById('typing-area');
+  const btnStart = document.getElementById('btn-start');
+  const btnReset = document.getElementById('btn-reset');
+  const results = document.getElementById('results');
+
+  let startTime = null;
+  let timerRunning = false;
+
+  // Bắt đầu bài test
+  btnStart.addEventListener('click', () => {
+    typingArea.value = '';
+    typingArea.disabled = false;
+    typingArea.focus();
+    results.textContent = '';
+    startTime = null;
+    timerRunning = true;
+    btnStart.disabled = true;
+    btnReset.disabled = false;
+  });
+
+  // Đặt lại bài test
+  btnReset.addEventListener('click', () => {
+    typingArea.value = '';
+    typingArea.disabled = true;
+    results.textContent = '';
+    startTime = null;
+    timerRunning = false;
+    btnStart.disabled = false;
+    btnReset.disabled = true;
+  });
+
+  // Tính độ chính xác (% so sánh ký tự)
+  function calculateAccuracy(reference, input) {
+    const len = Math.min(reference.length, input.length);
+    let correctChars = 0;
+    for(let i = 0; i < len; i++) {
+      if(reference[i] === input[i]) correctChars++;
+    }
+    return (correctChars / reference.length) * 100;
+  }
+
+  // Tính số từ (chia khoảng trắng)
+  function wordCount(text) {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  }
+
+  typingArea.addEventListener('input', e => {
+    if(!timerRunning) return;
+    if(startTime === null) startTime = new Date().getTime();
+
+    const inputValue = typingArea.value;
+
+    if(inputValue === sampleText || inputValue.length >= sampleText.length) {
+      // Kết thúc bài test
+      timerRunning = false;
+      const endTime = new Date().getTime();
+      const timeInSec = (endTime - startTime) / 1000;
+      const totalWords = wordCount(sampleText);
+      const wpm = (totalWords / timeInSec) * 60;
+      const accuracy = calculateAccuracy(sampleText, inputValue);
+
+      results.innerHTML = `
+        <p>Thời gian gõ: ${timeInSec.toFixed(2)} giây</p>
+        <p>Tốc độ đánh máy (WPM): ${wpm.toFixed(2)}</p>
+        <p>Độ chính xác: ${accuracy.toFixed(2)}%</p>
+      `;
+
+      typingArea.disabled = true;
+      btnStart.disabled = false;
+      btnReset.disabled = true;
+      typingArea.blur();
+    }
+  });
+
+  // Khởi động trạng thái ban đầu
+  typingArea.disabled = true;
+  btnReset.disabled = true;
+  results.textContent = 'Nhấn nút "Bắt đầu" để làm bài kiểm tra.';
+</script>
+</body>
+</html>

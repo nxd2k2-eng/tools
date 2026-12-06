@@ -1,0 +1,288 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/danh-so-trang-pdf.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đánh số trang PDF online — Chèn số & tuỳ chỉnh vị trí</title>
+<meta name="description" content="Đánh số trang PDF trực tiếp trên trình duyệt. Tuỳ chỉnh vị trí 6 góc/giữa, định dạng số, lề, cỡ chữ, bỏ qua trang đầu và tải file PDF ngay.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC CHỌN FILE PDF -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn file PDF cần đánh số trang</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ PDF · Tối đa 50MB/file · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả file PDF" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả file PDF vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang nạp sẵn tài liệu PDF mẫu để bạn thử tuỳ chỉnh vị trí và định dạng số trang ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn file PDF
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng PDF mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- CẤU HÌNH ĐÁNH SỐ & MÔ PHỎNG -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT CÀI ĐẶT -->
+      <section aria-labelledby="heading-settings" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-6">
+        <h2 id="heading-settings" class="text-base font-bold text-ink">2. Tuỳ chỉnh số trang</h2>
+
+        <!-- VỊ TRÍ (6 VỊ TRÍ ĐẦU/CUỐI TRANG) -->
+        <div class="space-y-1.5">
+          <span class="block text-sm font-medium text-ink">Vị trí hiển thị số trang</span>
+          <div id="posGrid" class="grid grid-cols-3 gap-2" role="group" aria-label="Chọn vị trí số trang">
+            <button type="button" data-pos="top-left" class="pos-btn min-h-11 rounded-xl border border-neutral bg-white px-2 text-xs font-medium hover:border-primary">Trên trái</button>
+            <button type="button" data-pos="top-center" class="pos-btn min-h-11 rounded-xl border border-neutral bg-white px-2 text-xs font-medium hover:border-primary">Trên giữa</button>
+            <button type="button" data-pos="top-right" class="pos-btn min-h-11 rounded-xl border border-neutral bg-white px-2 text-xs font-medium hover:border-primary">Trên phải</button>
+            <button type="button" data-pos="bottom-left" class="pos-btn min-h-11 rounded-xl border border-neutral bg-white px-2 text-xs font-medium hover:border-primary">Dưới trái</button>
+            <button type="button" data-pos="bottom-center" class="pos-btn min-h-11 rounded-xl bg-primary px-2 text-xs font-bold text-ink">Dưới giữa</button>
+            <button type="button" data-pos="bottom-right" class="pos-btn min-h-11 rounded-xl border border-neutral bg-white px-2 text-xs font-medium hover:border-primary">Dưới phải</button>
+          </div>
+        </div>
+
+        <!-- ĐỊNH DẠNG SỐ TRANG -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="formatStyle" class="mb-1 block text-sm font-medium text-ink">Kiểu định dạng</label>
+            <select id="formatStyle" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+              <option value="number">1, 2, 3...</option>
+              <option value="dash">- 1 -</option>
+              <option value="page_n">Trang 1</option>
+              <option value="page_n_of_t">Trang 1 / 4</option>
+              <option value="roman">I, II, III...</option>
+            </select>
+          </div>
+          <div>
+            <label for="startNumber" class="mb-1 block text-sm font-medium text-ink">Bắt đầu từ số</label>
+            <input id="startNumber" type="number" min="1" max="9999" value="1" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+          </div>
+        </div>
+
+        <!-- CỠ CHỮ, LỀ & MÀU CHỮ -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="fontSize" class="mb-1 block text-sm font-medium text-ink">Cỡ chữ: <span id="fontSizeVal">12</span> pt</label>
+            <input id="fontSize" type="range" min="8" max="28" value="12" class="w-full accent-amber-400">
+          </div>
+          <div>
+            <label for="marginPt" class="mb-1 block text-sm font-medium text-ink">Lề mép trang: <span id="marginPtVal">28</span> pt</label>
+            <input id="marginPt" type="range" min="12" max="80" value="28" class="w-full accent-amber-400">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="textColor" class="mb-1 block text-sm font-medium text-ink">Màu chữ số trang</label>
+            <div class="flex items-center gap-2 rounded-xl border border-neutral bg-white p-2">
+              <input id="textColor" type="color" value="#334155" class="h-8 w-10 cursor-pointer rounded border-0 bg-transparent">
+              <span id="textColorHex" class="font-mono text-xs font-medium text-slate-600">#334155</span>
+            </div>
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+              <input id="skipFirstPage" type="checkbox" class="h-4 w-4 rounded border-neutral accent-amber-400">
+              Bỏ qua trang đầu tiên
+            </label>
+          </div>
+        </div>
+
+        <!-- NÚT TẠO & TẢI FILE PDF -->
+        <div class="pt-2">
+          <button id="processBtn" type="button" class="w-full min-h-11 rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Đánh số & tải file PDF
+          </button>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-slate-50 p-3">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="progressLabel">Đang xử lý PDF...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT THÔNG TIN TÀI LIỆU & SƠ ĐỒ MÔ PHỎNG -->
+      <section aria-labelledby="heading-info" class="space-y-4 lg:col-span-6">
+        <h2 id="heading-info" class="text-base font-bold text-ink">3. Thông tin tài liệu & mô phỏng trang</h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tên file</div>
+            <div id="infoName" class="mt-1 truncate text-sm font-bold text-ink">tai-lieu-mau.pdf</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tổng số trang</div>
+            <div id="infoPages" class="mt-1 text-sm font-bold text-ink">4 trang</div>
+          </div>
+          <div class="rounded-xl bg-primary-soft p-4">
+            <div class="text-xs text-primary-ink">Dung lượng gốc</div>
+            <div id="infoSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <!-- CHỌN TRANG ĐỂ MÔ PHỎNG VỊ TRÍ SỐ TRANG -->
+        <div class="space-y-2 rounded-2xl border border-neutral bg-slate-50/70 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink">Mô phỏng vị trí & nội dung số trang</span>
+            <div class="flex items-center gap-2">
+              <label for="previewPageSelect" class="text-xs text-slate-500">Xem trang:</label>
+              <select id="previewPageSelect" class="rounded-lg border border-neutral bg-white px-2.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-primary"></select>
+            </div>
+          </div>
+
+          <div class="flex justify-center py-2">
+            <div id="mockPage" class="relative flex h-72 w-52 flex-col justify-between rounded-lg border border-neutral bg-white p-5 shadow-sm transition-all">
+              <!-- Nhãn mô phỏng số trang -->
+              <span id="mockLabel" class="pointer-events-none select-none font-bold" style="position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #334155;">- 1 -</span>
+
+              <div class="space-y-2 pt-2">
+                <div class="h-2.5 w-3/4 rounded bg-slate-200"></div>
+                <div class="h-2 w-full rounded bg-slate-100"></div>
+                <div class="h-2 w-5/6 rounded bg-slate-100"></div>
+                <div class="h-2 w-2/3 rounded bg-slate-100"></div>
+              </div>
+              <div class="space-y-2 pb-2">
+                <div class="h-2 w-full rounded bg-slate-100"></div>
+                <div class="h-2 w-4/5 rounded bg-slate-100"></div>
+                <div class="h-2 w-3/5 rounded bg-slate-100"></div>
+              </div>
+            </div>
+          </div>
+
+          <p id="mockNote" class="text-center text-xs text-slate-500">Số trang sẽ được đóng trực tiếp lên từng trang PDF khi xuất file.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ ĐÁNH SỐ TRANG PDF ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+  const state = {
+    pdfBytes: null,
+    fileName: 'tai-lieu-mau.pdf',
+    fileSize: 0,
+    pageCount: 4,
+    previewPageIndex: 0, // 0-based
+    position: 'bottom-center',
+    formatStyle: 'number',
+    startNumber: 1,
+    fontSize: 12,
+    marginPt: 28,
+    textColor: '#334155',
+    skipFirstPage: false
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    posBtns: document.querySelectorAll('.pos-btn'),
+    formatStyle: document.getElementById('formatStyle'),
+    startNumber: document.getElementById('startNumber'),
+    fontSize: document.getElementById('fontSize'),
+    fontSizeVal: document.getElementById('fontSizeVal'),
+    marginPt: document.getElementById('marginPt'),
+    marginPtVal: document.getElementById('marginPtVal'),
+    textColor: document.getElementById('textColor'),
+    textColorHex: document.getElementById('textColorHex'),
+    skipFirstPage: document.getElementById('skipFirstPage'),
+    processBtn: document.getElementById('processBtn'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    progressPct: document.getElementById('progressPct'),
+    progressBar: document.getElementById('progressBar'),
+    infoName: document.getElementById('infoName'),
+    infoPages: document.getElementById('infoPages'),
+    infoSize: document.getElementById('infoSize'),
+    previewPageSelect: document.getElementById('previewPageSelect'),
+    mockLabel: document.getElementById('mockLabel'),
+    mockNote: document.getElementById('mockNote')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function toRoman(num) {
+    const n = Math.max(1, Math.min(3999, Math.floor(num)));
+    const pairs = [
+      [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+      [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+      [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+    ];
+    let val = n;
+    let out = '';
+    for (const [k, sym] of pairs) {
+      while (val >= k) {
+        out += sym;
+        val -= k;
+      }
+    }

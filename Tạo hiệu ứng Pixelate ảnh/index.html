@@ -1,0 +1,756 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/image-tools/tao-hieu-ung-pixelate-anh.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo hiệu ứng pixelate ảnh online — Làm mờ ô vuông</title>
+<meta name="description" content="Tạo hiệu ứng pixelate ảnh JPG, PNG, WebP thành ô vuông che thông tin riêng tư trên trình duyệt. Kéo chọn vùng, chỉnh kích thước ô và tải ZIP.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC TẢI ẢNH GỐC -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn ảnh cần làm pixelate</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ JPG, PNG, WebP · Tối đa 50MB/ảnh · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả ảnh gốc" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả một hoặc nhiều ảnh vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang hiển thị ảnh mẫu có thông tin giả để bạn thử kéo khoanh vùng che ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn ảnh
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng ảnh mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+
+      <!-- DANH SÁCH ẢNH ĐÃ CHỌN -->
+      <div id="fileListWrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-ink">Danh sách ảnh (<span id="fileCount">0</span>)</span>
+          <button id="clearFilesBtn" type="button" class="min-h-11 rounded-xl border border-neutral px-3 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá tất cả ảnh
+          </button>
+        </div>
+        <ul id="fileList" class="divide-y divide-neutral rounded-xl border border-neutral bg-white"></ul>
+      </div>
+    </section>
+
+    <!-- CẤU HÌNH PIXELATE & XEM TRƯỚC -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT CÀI ĐẶT -->
+      <section aria-labelledby="heading-settings" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-5">
+        <h2 id="heading-settings" class="text-base font-bold text-ink">2. Tuỳ chỉnh hiệu ứng ô vuông</h2>
+
+        <!-- CHẾ ĐỘ ÁP DỤNG -->
+        <div class="space-y-1.5">
+          <span class="block text-sm font-medium text-ink">Phạm vi áp dụng</span>
+          <div class="grid grid-cols-2 gap-2" role="group" aria-label="Chọn phạm vi áp dụng pixelate">
+            <button type="button" data-scope="regions" class="scope-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink">Kéo chọn vùng che</button>
+            <button type="button" data-scope="full" class="scope-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary">Toàn bộ ảnh</button>
+          </div>
+          <p id="scopeHint" class="text-xs text-slate-500">Kéo chuột hoặc chạm và kéo trên ảnh xem trước để thêm vùng ô vuông che thông tin.</p>
+        </div>
+
+        <!-- KÍCH THƯỚC Ô PIXEL -->
+        <div>
+          <label for="pixelSize" class="mb-1 block text-sm font-medium text-ink">Kích thước ô vuông: <span id="pixelSizeVal">16</span> px</label>
+          <input id="pixelSize" type="range" min="4" max="64" step="2" value="16" class="w-full accent-amber-400">
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>4px (mịn)</span>
+            <span>32px (vừa)</span>
+            <span>64px (ô lớn)</span>
+          </div>
+        </div>
+
+        <!-- QUẢN LÝ CÁC VÙNG ĐÃ KHOANH -->
+        <div id="regionControls" class="space-y-2 rounded-xl bg-slate-50 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-ink">Vùng đã chọn: <span id="regionCount">1</span></span>
+            <div class="flex items-center gap-1.5">
+              <button id="undoRegionBtn" type="button" class="min-h-11 rounded-lg border border-neutral bg-white px-2.5 text-xs font-semibold text-ink hover:border-primary">
+                Hoàn tác vùng
+              </button>
+              <button id="clearRegionsBtn" type="button" class="min-h-11 rounded-lg border border-neutral bg-white px-2.5 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+                Xoá vùng
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Có thể kéo nhiều vùng liên tiếp (ví dụ: số điện thoại, địa chỉ, mã số). Viền nét đứt chỉ hiển thị khi xem trước.</p>
+        </div>
+
+        <!-- ĐỊNH DẠNG & CHẤT LƯỢNG XUẤT -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="outFormat" class="mb-1 block text-sm font-medium text-ink">Định dạng xuất</label>
+            <select id="outFormat" class="w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+              <option value="image/png">PNG (.png)</option>
+              <option value="image/jpeg">JPG (.jpg)</option>
+              <option value="image/webp">WebP (.webp)</option>
+            </select>
+          </div>
+          <div>
+            <label for="outQuality" class="mb-1 block text-sm font-medium text-ink">Chất lượng: <span id="outQualityVal">92</span>%</label>
+            <input id="outQuality" type="range" min="40" max="100" value="92" class="mt-2.5 w-full accent-amber-400">
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT XEM TRƯỚC & KẾT QUẢ -->
+      <section aria-labelledby="heading-preview" class="space-y-4 lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-preview" class="text-base font-bold text-ink">3. Xem trước & tải ảnh</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="downloadOneBtn" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-ink transition-colors hover:bg-primary-hover">
+              Tải ảnh này
+            </button>
+            <button id="downloadZipBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-primary">
+              Tải tất cả (.zip)
+            </button>
+          </div>
+        </div>
+
+        <!-- KHUNG CANVAS XEM TRƯỚC -->
+        <div class="overflow-hidden rounded-2xl border border-neutral bg-slate-100 p-3">
+          <div class="flex min-h-[260px] items-center justify-center">
+            <canvas id="previewCanvas" class="max-h-[440px] max-w-full cursor-crosshair touch-none rounded-lg bg-white shadow-sm"></canvas>
+          </div>
+        </div>
+
+        <!-- THÔNG TIN SO SÁNH -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Ảnh đang xem</div>
+            <div id="statName" class="mt-1 truncate text-sm font-bold text-ink">hoa-don-mau.png</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Kích thước gốc</div>
+            <div id="statDims" class="mt-1 text-sm font-bold text-ink">800 × 520 px</div>
+          </div>
+          <div class="rounded-xl bg-primary-soft p-4">
+            <div class="text-xs text-primary-ink">Dung lượng ước tính</div>
+            <div id="statSize" class="mt-1 text-sm font-bold text-primary-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <div id="batchProgressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-white p-3.5">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="batchProgressLabel">Đang xử lý...</span>
+            <span id="batchProgressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div id="batchProgressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ TẠO HIỆU ỨNG PIXELATE ẢNH ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  // Lưu vùng che theo toạ độ chuẩn hoá (0..1) trên từng ảnh để chuyển ảnh vẫn giữ cấu trúc
+  const state = {
+    items: [], // { name, size, img, regions: [{ x, y, w, h }] }
+    activeIdx: 0,
+    scope: 'regions', // 'regions' | 'full'
+    pixelSize: 16,
+    outFormat: 'image/png',
+    outQuality: 92,
+    dragging: false,
+    dragStart: null, // { nx, ny }
+    dragCurrent: null // { nx, ny }
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    fileListWrap: document.getElementById('fileListWrap'),
+    fileList: document.getElementById('fileList'),
+    fileCount: document.getElementById('fileCount'),
+    clearFilesBtn: document.getElementById('clearFilesBtn'),
+    scopeBtns: document.querySelectorAll('.scope-btn'),
+    scopeHint: document.getElementById('scopeHint'),
+    pixelSize: document.getElementById('pixelSize'),
+    pixelSizeVal: document.getElementById('pixelSizeVal'),
+    regionControls: document.getElementById('regionControls'),
+    regionCount: document.getElementById('regionCount'),
+    undoRegionBtn: document.getElementById('undoRegionBtn'),
+    clearRegionsBtn: document.getElementById('clearRegionsBtn'),
+    outFormat: document.getElementById('outFormat'),
+    outQuality: document.getElementById('outQuality'),
+    outQualityVal: document.getElementById('outQualityVal'),
+    previewCanvas: document.getElementById('previewCanvas'),
+    downloadOneBtn: document.getElementById('downloadOneBtn'),
+    downloadZipBtn: document.getElementById('downloadZipBtn'),
+    statName: document.getElementById('statName'),
+    statDims: document.getElementById('statDims'),
+    statSize: document.getElementById('statSize'),
+    batchProgressWrap: document.getElementById('batchProgressWrap'),
+    batchProgressLabel: document.getElementById('batchProgressLabel'),
+    batchProgressPct: document.getElementById('batchProgressPct'),
+    batchProgressBar: document.getElementById('batchProgressBar')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  // Tạo ảnh mẫu có thông tin riêng tư giả để người dùng kéo khoanh vùng che ngay
+  function createSampleItem() {
+    return new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 520;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 800, 520);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 800, 72);
+      ctx.fillStyle = '#fdca1e';
+      ctx.font = '700 22px Roboto, sans-serif';
+      ctx.fillText('BIÊN LAI / HỒ SƠ MẪU (THÔNG TIN GIẢ ĐỊNH)', 32, 44);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '700 18px Roboto, sans-serif';
+      ctx.fillText('Họ tên khách hàng:', 36, 130);
+      ctx.fillText('Số điện thoại:', 36, 185);
+      ctx.fillText('Số tài khoản / CCCD:', 36, 240);
+      ctx.fillText('Địa chỉ giao hàng:', 36, 295);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '500 18px Roboto, sans-serif';
+      ctx.fillText('Nguyễn Văn Mẫu', 250, 130);
+      ctx.fillText('0912 345 678', 250, 185);
+      ctx.fillText('1903 4567 8910 11', 250, 240);
+      ctx.fillText('123 Đường 30/4, Ninh Kiều, Cần Thơ', 250, 295);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '400 14px Roboto, sans-serif';
+      ctx.fillText('Mẹo: Kéo chuột trên ảnh để tạo thêm vùng ô vuông che thông tin.', 36, 465);
+
+      c.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve({
+            name: 'hoa-don-mau.png',
+            size: blob.size,
+            img,
+            // Sẵn 1 vùng mẫu quanh số điện thoại / số tài khoản
+            regions: [{ x: 0.305, y: 0.315, w: 0.34, h: 0.16 }]
+          });
+        };
+        img.src = url;
+      }, 'image/png');
+    });
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        reject(new Error(`"${file.name}" không đúng định dạng JPG, PNG hoặc WebP.`));
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        reject(new Error(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve({
+          name: file.name,
+          size: file.size,
+          img,
+          regions: []
+        });
+        img.onerror = () => reject(new Error(`Không thể đọc dữ liệu ảnh "${file.name}".`));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error(`Lỗi khi đọc file "${file.name}".`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFiles(fileList) {
+    showError('');
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+
+    const errors = [];
+    const loaded = [];
+    for (const f of files) {
+      try {
+        loaded.push(await loadImageFromFile(f));
+      } catch (err) {
+        errors.push(err.message);
+      }
+    }
+
+    if (loaded.length) {
+      state.items = loaded;
+      state.activeIdx = 0;
+      renderFileList();
+      renderPreview();
+      showStatus(`Đã tải ${loaded.length} ảnh. Đang xem ảnh #1: ${loaded[0].name}.`);
+    }
+    if (errors.length) {
+      showError(errors.join(' '));
+    }
+  }
+
+  function renderFileList() {
+    if (!state.items.length) {
+      els.fileListWrap.classList.add('hidden');
+      return;
+    }
+    els.fileListWrap.classList.remove('hidden');
+    els.fileCount.textContent = String(state.items.length);
+    els.fileList.innerHTML = '';
+
+    state.items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      const isSelected = idx === state.activeIdx;
+      li.className = `flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm ${isSelected ? 'bg-primary-soft font-medium' : 'bg-white'}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'min-h-11 flex-1 truncate text-left text-ink hover:underline';
+      btn.textContent = `${idx + 1}. ${item.name} (${formatBytes(item.size)})`;
+      btn.addEventListener('click', () => {
+        state.activeIdx = idx;
+        renderFileList();
+        renderPreview();
+      });
+
+      li.appendChild(btn);
+      els.fileList.appendChild(li);
+    });
+  }
+
+  // Áp dụng hiệu ứng ô vuông lên một vùng chữ nhật (px) bằng kỹ thuật thu nhỏ rồi phóng to không làm mượt
+  function applyPixelateRect(ctx, sourceCanvas, rx, ry, rw, rh, blockSize) {
+    const x = Math.max(0, Math.floor(rx));
+    const y = Math.max(0, Math.floor(ry));
+    const w = Math.min(sourceCanvas.width - x, Math.ceil(rw));
+    const h = Math.min(sourceCanvas.height - y, Math.ceil(rh));
+    if (w <= 0 || h <= 0) return;
+
+    const step = Math.max(2, Number(blockSize) || 16);
+    const cols = Math.max(1, Math.ceil(w / step));
+    const rows = Math.max(1, Math.ceil(h / step));
+
+    const tiny = document.createElement('canvas');
+    tiny.width = cols;
+    tiny.height = rows;
+    const tctx = tiny.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(sourceCanvas, x, y, w, h, 0, 0, cols, rows);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tiny, 0, 0, cols, rows, x, y, w, h);
+    ctx.restore();
+  }
+
+  // Vẽ ảnh đã pixelate (showGuides = true khi xem trước trên màn hình, false khi xuất file)
+  function renderPixelatedToCanvas(item, targetCanvas, showGuides) {
+    const img = item.img;
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    targetCanvas.width = w;
+    targetCanvas.height = h;
+
+    const ctx = targetCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    if (state.scope === 'full') {
+      applyPixelateRect(ctx, img, 0, 0, w, h, state.pixelSize);
+    } else {
+      const regions = item.regions || [];
+      for (const r of regions) {
+        applyPixelateRect(ctx, img, r.x * w, r.y * h, r.w * w, r.h * h, state.pixelSize);
+      }
+
+      if (showGuides) {
+        ctx.save();
+        ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.003));
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = '#fdca1e';
+        for (const r of regions) {
+          ctx.strokeRect(r.x * w, r.y * h, r.w * w, r.h * h);
+        }
+
+        if (state.dragging && state.dragStart && state.dragCurrent) {
+          const x1 = Math.min(state.dragStart.nx, state.dragCurrent.nx) * w;
+          const y1 = Math.min(state.dragStart.ny, state.dragCurrent.ny) * h;
+          const x2 = Math.max(state.dragStart.nx, state.dragCurrent.nx) * w;
+          const y2 = Math.max(state.dragStart.ny, state.dragCurrent.ny) * h;
+          ctx.fillStyle = 'rgba(253, 202, 30, 0.18)';
+          ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+          ctx.strokeStyle = '#9c6406';
+          ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  function updateRegionCount() {
+    const item = state.items[state.activeIdx];
+    const count = item && item.regions ? item.regions.length : 0;
+    els.regionCount.textContent = String(count);
+  }
+
+  function renderPreview() {
+    if (!state.items.length) return;
+    const item = state.items[state.activeIdx] || state.items[0];
+    updateRegionCount();
+    renderPixelatedToCanvas(item, els.previewCanvas, true);
+
+    const w = item.img.naturalWidth || item.img.width;
+    const h = item.img.naturalHeight || item.img.height;
+    els.statName.textContent = item.name;
+    els.statDims.textContent = `${w.toLocaleString('vi-VN')} × ${h.toLocaleString('vi-VN')} px`;
+    els.statSize.textContent = 'Đang tính...';
+
+    const cleanCanvas = document.createElement('canvas');
+    renderPixelatedToCanvas(item, cleanCanvas, false);
+    const q = state.outFormat === 'image/png' ? undefined : state.outQuality / 100;
+    cleanCanvas.toBlob((blob) => {
+      if (blob) {
+        els.statSize.textContent = `~${formatBytes(blob.size)}`;
+      }
+    }, state.outFormat, q);
+  }
+
+  function getNormalizedPointerPos(e) {
+    const rect = els.previewCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { nx: 0, ny: 0 };
+    const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    return { nx, ny };
+  }
+
+  els.previewCanvas.addEventListener('pointerdown', (e) => {
+    if (state.scope !== 'regions' || !state.items.length) return;
+    els.previewCanvas.setPointerCapture(e.pointerId);
+    const pos = getNormalizedPointerPos(e);
+    state.dragging = true;
+    state.dragStart = pos;
+    state.dragCurrent = pos;
+    renderPreview();
+  });
+
+  els.previewCanvas.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    state.dragCurrent = getNormalizedPointerPos(e);
+    renderPreview();
+  });
+
+  function finishDrag(e) {
+    if (!state.dragging) return;
+    state.dragging = false;
+    if (els.previewCanvas.hasPointerCapture && els.previewCanvas.hasPointerCapture(e.pointerId)) {
+      els.previewCanvas.releasePointerCapture(e.pointerId);
+    }
+    if (state.dragStart && state.dragCurrent) {
+      const x = Math.min(state.dragStart.nx, state.dragCurrent.nx);
+      const y = Math.min(state.dragStart.ny, state.dragCurrent.ny);
+      const w = Math.abs(state.dragCurrent.nx - state.dragStart.nx);
+      const h = Math.abs(state.dragCurrent.ny - state.dragStart.ny);
+      if (w > 0.015 && h > 0.015) {
+        const item = state.items[state.activeIdx];
+        if (item) {
+          item.regions.push({ x, y, w, h });
+          showStatus(`Đã thêm vùng che #${item.regions.length}.`);
+        }
+      }
+    }
+    state.dragStart = null;
+    state.dragCurrent = null;
+    renderPreview();
+  }
+
+  els.previewCanvas.addEventListener('pointerup', finishDrag);
+  els.previewCanvas.addEventListener('pointercancel', finishDrag);
+
+  function getOutputFilename(originalName) {
+    const dotIdx = originalName.lastIndexOf('.');
+    const base = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName;
+    const extMap = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp'
+    };
+    const ext = extMap[state.outFormat] || 'png';
+    return `${base}-pixelate.${ext}`;
+  }
+
+  function canvasToBlobAsync(canvas, mime, quality) {
+    return new Promise((resolve) => {
+      const q = mime === 'image/png' ? undefined : quality;
+      canvas.toBlob((blob) => resolve(blob), mime, q);
+    });
+  }
+
+  async function handleDownloadOne() {
+    showError('');
+    if (!state.items.length) {
+      showError('Chưa có ảnh nào để tải về.');
+      return;
+    }
+    const item = state.items[state.activeIdx] || state.items[0];
+    const outCanvas = document.createElement('canvas');
+    renderPixelatedToCanvas(item, outCanvas, false);
+    const blob = await canvasToBlobAsync(outCanvas, state.outFormat, state.outQuality / 100);
+    if (!blob) {
+      showError('Không thể xuất file ảnh. Vui lòng thử lại.');
+      return;
+    }
+    gbDownload(blob, getOutputFilename(item.name), state.outFormat);
+    showStatus(`Đã tải ảnh: ${getOutputFilename(item.name)}`);
+  }
+
+  async function handleDownloadZip() {
+    showError('');
+    if (!state.items.length) {
+      showError('Chưa có ảnh nào để nén ZIP.');
+      return;
+    }
+    if (typeof JSZip === 'undefined') {
+      showError('Thư viện nén ZIP chưa tải xong. Vui lòng thử lại.');
+      return;
+    }
+
+    els.batchProgressWrap.classList.remove('hidden');
+    els.downloadZipBtn.disabled = true;
+
+    try {
+      const zip = new JSZip();
+      const outCanvas = document.createElement('canvas');
+      const total = state.items.length;
+
+      for (let i = 0; i < total; i++) {
+        const pct = Math.round((i / total) * 85);
+        els.batchProgressLabel.textContent = `Đang xử lý ảnh ${i + 1}/${total}: ${state.items[i].name}`;
+        els.batchProgressPct.textContent = `${pct}%`;
+        els.batchProgressBar.style.width = `${pct}%`;
+
+        renderPixelatedToCanvas(state.items[i], outCanvas, false);
+        const blob = await canvasToBlobAsync(outCanvas, state.outFormat, state.outQuality / 100);
+        if (blob) {
+          zip.file(getOutputFilename(state.items[i].name), blob);
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      els.batchProgressLabel.textContent = 'Đang tạo file ZIP...';
+      els.batchProgressPct.textContent = '95%';
+      els.batchProgressBar.style.width = '95%';
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      els.batchProgressPct.textContent = '100%';
+      els.batchProgressBar.style.width = '100%';
+
+      gbDownload(zipBlob, 'anh-pixelate.zip', 'application/zip');
+      showStatus(`Đã xuất file ZIP gồm ${total} ảnh.`);
+    } catch (err) {
+      showError('Có lỗi khi tạo file ZIP. Vui lòng thử lại.');
+    } finally {
+      els.downloadZipBtn.disabled = false;
+      setTimeout(() => {
+        els.batchProgressWrap.classList.add('hidden');
+        els.batchProgressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSampleItem();
+    state.items = [sample];
+    state.activeIdx = 0;
+    renderFileList();
+    renderPreview();
+    showStatus('Đã nạp lại ảnh mẫu.');
+  });
+
+  els.clearFilesBtn.addEventListener('click', () => {
+    state.items = [];
+    state.activeIdx = 0;
+    els.fileInput.value = '';
+    els.fileListWrap.classList.add('hidden');
+    const ctx = els.previewCanvas.getContext('2d');
+    ctx.clearRect(0, 0, els.previewCanvas.width, els.previewCanvas.height);
+    els.statName.textContent = 'Chưa chọn ảnh';
+    els.statDims.textContent = '—';
+    els.statSize.textContent = '—';
+    updateRegionCount();
+    showStatus('Đã xoá danh sách ảnh.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files) {
+      handleFiles(e.dataTransfer.files);
+    }
+  });
+
+  function updateScopeUI() {
+    els.scopeBtns.forEach((btn) => {
+      const active = btn.dataset.scope === state.scope;
+      btn.className = active
+        ? 'scope-btn min-h-11 rounded-xl bg-primary px-3 text-sm font-bold text-ink'
+        : 'scope-btn min-h-11 rounded-xl border border-neutral bg-white px-3 text-sm font-semibold text-ink hover:border-primary';
+    });
+    const isRegions = state.scope === 'regions';
+    els.regionControls.classList.toggle('hidden', !isRegions);
+    els.previewCanvas.classList.toggle('cursor-crosshair', isRegions);
+    els.scopeHint.textContent = isRegions
+      ? 'Kéo chuột hoặc chạm và kéo trên ảnh xem trước để thêm vùng ô vuông che thông tin.'
+      : 'Hiệu ứng ô vuông đang áp dụng cho toàn bộ khung ảnh.';
+    renderPreview();
+  }
+
+  els.scopeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.scope = btn.dataset.scope;
+      updateScopeUI();
+    });
+  });
+
+  els.pixelSize.addEventListener('input', (e) => {
+    state.pixelSize = Number(e.target.value);
+    els.pixelSizeVal.textContent = String(state.pixelSize);
+    renderPreview();
+  });
+
+  els.undoRegionBtn.addEventListener('click', () => {
+    const item = state.items[state.activeIdx];
+    if (item && item.regions.length) {
+      item.regions.pop();
+      renderPreview();
+      showStatus('Đã hoàn tác vùng che gần nhất.');
+    }
+  });
+
+  els.clearRegionsBtn.addEventListener('click', () => {
+    const item = state.items[state.activeIdx];
+    if (item) {
+      item.regions = [];
+      renderPreview();
+      showStatus('Đã xoá toàn bộ vùng che trên ảnh hiện tại.');
+    }
+  });
+
+  els.outFormat.addEventListener('change', (e) => {
+    state.outFormat = e.target.value;
+    renderPreview();
+  });
+
+  els.outQuality.addEventListener('input', (e) => {
+    state.outQuality = Number(e.target.value);
+    els.outQualityVal.textContent = String(state.outQuality);
+    renderPreview();
+  });
+
+  els.downloadOneBtn.addEventListener('click', handleDownloadOne);
+  els.downloadZipBtn.addEventListener('click', handleDownloadZip);
+
+  // Khởi tạo dữ liệu mẫu ngay khi mở
+  (async function init() {
+    const sample = await createSampleItem();
+    state.items = [sample];
+    state.activeIdx = 0;
+    renderFileList();
+    renderPreview();
+  })();
+</script>
+</body>
+</html>

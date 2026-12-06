@@ -1,0 +1,266 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/tao-hoa-don-pdf.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo hóa đơn PDF có logo, sản phẩm, thuế và tổng tiền</title>
+<meta name="description" content="Tạo hóa đơn PDF trực tuyến với logo công ty, danh sách sản phẩm, tính thuế VAT và tổng tiền, dễ dàng tải về và lưu giữ.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-3xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-6">Tạo hóa đơn PDF</h2>
+  <form id="invoice-form" class="space-y-4">
+    <section>
+      <label for="company-logo" class="block font-semibold mb-1">Logo công ty (Chọn file ảnh)</label>
+      <input type="file" id="company-logo" accept="image/*" class="rounded-xl border border-neutral p-3 w-full" aria-label="Chọn file logo công ty" />
+      <div id="logo-preview" class="mt-2"></div>
+    </section>
+
+    <section>
+      <h3 class="text-lg font-semibold mb-2">Sản phẩm</h3>
+      <div id="products-container" class="space-y-3">
+        <!-- Sản phẩm mẫu -->
+        <div class="product-row grid grid-cols-4 gap-3 items-center" data-index="0">
+          <input type="text" placeholder="Tên sản phẩm" class="product-name rounded-xl border border-neutral p-2" aria-label="Tên sản phẩm" required />
+          <input type="number" min="1" value="1" class="product-quantity rounded-xl border border-neutral p-2" aria-label="Số lượng sản phẩm" required />
+          <input type="number" min="0" value="0" step="0.01" class="product-price rounded-xl border border-neutral p-2" aria-label="Đơn giá sản phẩm (VNĐ)" required />
+          <button type="button" class="btn-remove-product text-red-600 font-bold text-lg" aria-label="Xóa sản phẩm">×</button>
+        </div>
+      </div>
+      <button type="button" id="btn-add-product" class="mt-2 min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Thêm sản phẩm mới">Thêm sản phẩm</button>
+    </section>
+
+    <section>
+      <label for="vat-rate" class="block font-semibold mb-1">Thuế VAT (%)</label>
+      <input type="number" id="vat-rate" value="10" min="0" max="100" class="rounded-xl border border-neutral p-2 w-full" aria-label="Thuế VAT phần trăm" />
+    </section>
+
+    <button type="submit" class="mt-4 min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Tạo file hóa đơn PDF">Tạo hóa đơn PDF</button>
+  </form>
+
+  <div id="download-section" class="mt-6 hidden">
+    <a id="download-link" href="#" download="hoa-don.pdf" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover text-white inline-block">Tải hóa đơn PDF</a>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+  const form = document.getElementById('invoice-form');
+  const productsContainer = document.getElementById('products-container');
+  const btnAddProduct = document.getElementById('btn-add-product');
+  const vatInput = document.getElementById('vat-rate');
+  const companyLogoInput = document.getElementById('company-logo');
+  const logoPreview = document.getElementById('logo-preview');
+  const downloadSection = document.getElementById('download-section');
+  const downloadLink = document.getElementById('download-link');
+
+  let logoImageDataUrl = null;
+
+  // Thêm sản phẩm mới
+  btnAddProduct.addEventListener('click', () => {
+    const index = productsContainer.querySelectorAll('.product-row').length;
+    const div = document.createElement('div');
+    div.className = 'product-row grid grid-cols-4 gap-3 items-center';
+    div.dataset.index = index;
+
+    div.innerHTML = `
+      <input type="text" placeholder="Tên sản phẩm" class="product-name rounded-xl border border-neutral p-2" aria-label="Tên sản phẩm" required />
+      <input type="number" min="1" value="1" class="product-quantity rounded-xl border border-neutral p-2" aria-label="Số lượng sản phẩm" required />
+      <input type="number" min="0" value="0" step="0.01" class="product-price rounded-xl border border-neutral p-2" aria-label="Đơn giá sản phẩm (VNĐ)" required />
+      <button type="button" class="btn-remove-product text-red-600 font-bold text-lg" aria-label="Xóa sản phẩm">×</button>
+    `;
+
+    productsContainer.appendChild(div);
+    div.querySelector('.btn-remove-product').addEventListener('click', () => {
+      div.remove();
+    });
+  });
+
+  // Xóa sản phẩm mẫu
+  productsContainer.querySelectorAll('.btn-remove-product').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.target.closest('.product-row').remove();
+    });
+  });
+
+  // Xem trước logo khi tải lên
+  companyLogoInput.addEventListener('change', () => {
+    const file = companyLogoInput.files[0];
+    if (!file) {
+      logoPreview.innerHTML = '';
+      logoImageDataUrl = null;
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      alert('Vui lòng chọn file ảnh hợp lệ.');
+      companyLogoInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      logoImageDataUrl = reader.result;
+      logoPreview.innerHTML = `<img src="${logoImageDataUrl}" alt="Logo công ty" class="max-h-20 max-w-full rounded-md" />`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Hàm chuyển vnđ sang chuỗi định dạng số VNĐ
+  function formatVND(num) {
+    return num.toLocaleString('vi-VN') + ' đ';
+  }
+
+  // Tạo PDF hóa đơn với pdf-lib
+  async function createInvoicePDF(data) {
+    const { PDFDocument, rgb, StandardFonts } = PDFLib;
+    const pdfDoc = await PDFDocument.create();
+    const page = pdfDoc.addPage([595, 842]); // A4 size in points
+
+    const { width, height } = page.getSize();
+    const marginLeft = 40;
+    let y = height - 50;
+
+    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+    // Vẽ logo nếu có
+    if (logoImageDataUrl) {
+      try {
+        const logoImage = await pdfDoc.embedPng(logoImageDataUrl);
+        const logoDims = logoImage.scale(0.15);
+        page.drawImage(logoImage, {
+          x: marginLeft,
+          y: y - logoDims.height,
+          width: logoDims.width,
+          height: logoDims.height,
+        });
+      } catch {
+        // Bỏ qua nếu lỗi
+      }
+    }
+
+    // Tiêu đề hóa đơn
+    const titleX = marginLeft + 150;
+    y -= 30;
+    page.drawText('HÓA ĐƠN BÁN HÀNG', {
+      x: titleX,
+      y: y,
+      size: 24,
+      font: fontBold,
+      color: rgb(0, 0, 0),
+    });
+
+    y -= 40;
+
+    // Thông tin sản phẩm - bảng
+    const tableX = marginLeft;
+    const tableYStart = y;
+    const tableColWidths = [220, 60, 100, 100];
+    const rowHeight = 25;
+
+    // Header bảng
+    const headers = ['Tên sản phẩm', 'Số lượng', 'Đơn giá (đ)', 'Thành tiền (đ)'];
+    let xPos = tableX;
+    headers.forEach((header, idx) => {
+      page.drawText(header, {
+        x: xPos + 2,
+        y: y,
+        size: 12,
+        font: fontBold,
+        color: rgb(0, 0, 0),
+      });
+      xPos += tableColWidths[idx];
+    });
+
+    y -= rowHeight;
+    // Vẽ đường kẻ dưới header
+    page.drawLine({
+      start: { x: tableX, y: y + 5 },
+      end: { x: tableX + tableColWidths.reduce((a,b)=>a+b, 0), y: y + 5 },
+      thickness: 1,
+      color: rgb(0, 0, 0),
+    });
+
+    // Dữ liệu sản phẩm
+    data.products.forEach(product => {
+      xPos = tableX;
+      page.drawText(product.name, { x: xPos + 2, y: y, size: 11, font: fontNormal, color: rgb(0, 0, 0) });
+      xPos += tableColWidths[0];
+      page.drawText(String(product.quantity), { x: xPos + 2, y: y, size: 11, font: fontNormal, color: rgb(0, 0, 0) });
+      xPos += tableColWidths[1];
+      page.drawText(formatVND(product.price), { x: xPos + 2, y: y, size: 11, font: fontNormal, color: rgb(0, 0, 0) });
+      xPos += tableColWidths[2];
+      page.drawText(formatVND(product.quantity * product.price), { x: xPos + 2, y: y, size: 11, font: fontNormal, color: rgb(0, 0, 0) });
+      y -= rowHeight;
+    });
+
+    // Tổng tiền tính
+    y -= 15;
+    page.drawText(`Thuế VAT: ${data.vatRate}%`, { x: tableX, y: y, size: 12, font: fontBold, color: rgb(0, 0, 0) });
+
+    const subtotal = data.products.reduce((acc, prod) => acc + prod.price * prod.quantity, 0);
+    const vatAmount = subtotal * data.vatRate / 100;
+    const total = subtotal + vatAmount;
+
+    y -= rowHeight;
+    page.drawText(`Tổng tiền chưa VAT: ${formatVND(subtotal)}`, { x: tableX, y: y, size: 12, font: fontBold, color: rgb(0, 0, 0) });
+    y -= rowHeight;
+    page.drawText(`Tiền VAT: ${formatVND(vatAmount)}`, { x: tableX, y: y, size: 12, font: fontBold, color: rgb(0, 0, 0) });
+    y -= rowHeight;
+    page.drawText(`Tổng cộng: ${formatVND(total)}`, { x: tableX, y: y, size: 14, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
+
+    return pdfDoc.save();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    downloadSection.classList.add('hidden');
+
+    // Lấy dữ liệu sản phẩm
+    const rows = productsContainer.querySelectorAll('.product-row');
+    const products = [];
+    let hasEmpty = false;
+    rows.forEach(row => {
+      const name = row.querySelector('.product-name').value.trim();
+      const quantity = parseInt(row.querySelector('.product-quantity').value);
+      const price = parseFloat(row.querySelector('.product-price').value);
+      if (!name || isNaN(quantity) || isNaN(price)) {
+        hasEmpty = true;
+      } else {
+        products.push({ name, quantity, price });
+      }
+    });
+    if (hasEmpty || products.length === 0) {
+      alert('Vui lòng nhập đầy đủ tên sản phẩm, số lượng và đơn giá hợp lệ.');
+      return;
+    }
+    const vatRate = parseFloat(vatInput.value);
+    if (isNaN(vatRate) || vatRate < 0) {
+      alert('Vui lòng nhập thuế VAT hợp lệ.');
+      return;
+    }
+
+    try {
+      const pdfBytes = await createInvoicePDF({ products, vatRate });
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      downloadLink.href = url;
+      downloadSection.classList.remove('hidden');
+      downloadLink.focus();
+    } catch (error) {
+      alert('Lỗi khi tạo hóa đơn PDF: ' + error.message);
+    }
+  });
+</script>
+</body>
+</html>

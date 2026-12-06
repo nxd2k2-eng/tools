@@ -1,0 +1,606 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/pdf-tools/dien-bieu-mau-pdf.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điền biểu mẫu PDF online — Nhập ô form & lưu PDF</title>
+<meta name="description" content="Điền biểu mẫu PDF trực tiếp trên trình duyệt. Tự nhận diện ô nhập liệu, ô chọn, ô tích trong form PDF, nhập nhanh và tải file PDF đã điền.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <div class="space-y-6">
+    <!-- KHU VỰC CHỌN FILE BIỂU MẪU PDF -->
+    <section aria-labelledby="heading-upload" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="heading-upload" class="text-base font-bold text-ink">1. Chọn file biểu mẫu PDF (AcroForm)</h2>
+        <span class="text-xs text-slate-500">Hỗ trợ PDF · Tối đa 50MB/file · Xử lý trên trình duyệt</span>
+      </div>
+
+      <div id="dropzone" role="region" aria-label="Khu vực kéo thả file biểu mẫu PDF" class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-neutral bg-slate-50/60 p-6 text-center transition-colors">
+        <p class="text-sm font-medium text-ink">Kéo thả file biểu mẫu PDF vào đây hoặc chọn từ thiết bị</p>
+        <p class="text-xs text-slate-500">Đang nạp sẵn biểu mẫu PDF mẫu có các ô điền sẵn để bạn thử chỉnh sửa và xuất file ngay.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label for="fileInput" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Chọn biểu mẫu PDF
+          </label>
+          <button id="sampleBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-4 font-semibold text-ink transition-colors hover:border-primary">
+            Dùng biểu mẫu mẫu
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" class="sr-only">
+      </div>
+
+      <div id="errorBox" role="alert" aria-live="polite" class="hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+      <div id="statusBox" aria-live="polite" class="hidden rounded-xl bg-primary-soft px-4 py-2.5 text-sm font-medium text-primary-ink"></div>
+    </section>
+
+    <!-- DANH SÁCH Ô FORM & XUẤT FILE -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CỘT NHẬP LIỆU CÁC TRƯỜNG TRONG FORM -->
+      <section aria-labelledby="heading-fields" class="space-y-4 rounded-2xl border border-neutral bg-white p-4 sm:p-5 lg:col-span-8">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="heading-fields" class="text-base font-bold text-ink">2. Nhập nội dung vào các ô trong biểu mẫu</h2>
+          <button id="clearFieldsBtn" type="button" class="min-h-11 rounded-xl border border-neutral bg-white px-3.5 text-xs font-semibold text-slate-600 hover:border-primary hover:text-ink">
+            Xoá trắng các ô
+          </button>
+        </div>
+
+        <div id="fieldsContainer" aria-live="polite" class="space-y-3.5"></div>
+      </section>
+
+      <!-- CỘT THÔNG TIN FILE & NÚT TẢI -->
+      <section aria-labelledby="heading-export" class="space-y-4 lg:col-span-4">
+        <h2 id="heading-export" class="text-base font-bold text-ink">3. Thông tin & lưu file</h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Tên biểu mẫu</div>
+            <div id="infoName" class="mt-1 truncate text-sm font-bold text-ink">bieu-mau-dang-ky-mau.pdf</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 p-4">
+              <div class="text-xs text-slate-500">Số trang</div>
+              <div id="infoPages" class="mt-1 text-sm font-bold text-ink">1 trang</div>
+            </div>
+            <div class="rounded-xl bg-primary-soft p-4">
+              <div class="text-xs text-primary-ink">Số ô biểu mẫu</div>
+              <div id="infoFieldCount" class="mt-1 text-sm font-bold text-primary-ink">0 ô</div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-4">
+            <div class="text-xs text-slate-500">Dung lượng file gốc</div>
+            <div id="infoSize" class="mt-1 text-sm font-bold text-ink">Đang tính...</div>
+          </div>
+        </div>
+
+        <div class="space-y-3 rounded-2xl border border-neutral bg-slate-50/70 p-4">
+          <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input id="flattenForm" type="checkbox" class="h-4 w-4 rounded border-neutral accent-amber-400">
+            Khoá cố định nội dung sau khi điền (flatten)
+          </label>
+
+          <button id="savePdfBtn" type="button" class="w-full min-h-11 rounded-xl bg-primary px-5 font-bold text-ink transition-colors hover:bg-primary-hover">
+            Lưu & tải file PDF đã điền
+          </button>
+
+          <p class="text-xs leading-relaxed text-slate-500">
+            Mẹo: Khi dùng font chuẩn PDF, ký tự tiếng Việt có dấu sẽ tự chuyển sang không dấu để hiển thị ổn định trên mọi trình xem PDF.
+          </p>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5 rounded-xl border border-neutral bg-white p-3">
+          <div class="flex justify-between text-xs font-medium text-ink">
+            <span id="progressLabel">Đang ghi dữ liệu vào PDF...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+  function gbDownload(data, filename, type = 'application/octet-stream') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const gbStore = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // --- MÃ CÔNG CỤ ĐIỀN BIỂU MẪU PDF ---
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+  const state = {
+    pdfBytes: null,
+    fileName: 'bieu-mau-dang-ky-mau.pdf',
+    fileSize: 0,
+    pageCount: 1,
+    fields: [] // { id, name, kind: 'text'|'checkbox'|'radio'|'dropdown', value, checked, options }
+  };
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    sampleBtn: document.getElementById('sampleBtn'),
+    errorBox: document.getElementById('errorBox'),
+    statusBox: document.getElementById('statusBox'),
+    clearFieldsBtn: document.getElementById('clearFieldsBtn'),
+    fieldsContainer: document.getElementById('fieldsContainer'),
+    infoName: document.getElementById('infoName'),
+    infoPages: document.getElementById('infoPages'),
+    infoFieldCount: document.getElementById('infoFieldCount'),
+    infoSize: document.getElementById('infoSize'),
+    flattenForm: document.getElementById('flattenForm'),
+    savePdfBtn: document.getElementById('savePdfBtn'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressLabel: document.getElementById('progressLabel'),
+    progressPct: document.getElementById('progressPct'),
+    progressBar: document.getElementById('progressBar')
+  };
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`;
+  }
+
+  function showError(msg) {
+    if (!msg) {
+      els.errorBox.classList.add('hidden');
+      els.errorBox.textContent = '';
+      return;
+    }
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.remove('hidden');
+  }
+
+  function showStatus(msg) {
+    if (!msg) {
+      els.statusBox.classList.add('hidden');
+      els.statusBox.textContent = '';
+      return;
+    }
+    els.statusBox.textContent = msg;
+    els.statusBox.classList.remove('hidden');
+  }
+
+  function toAsciiPdfValue(str) {
+    return String(str)
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function updateMetaSummary() {
+    els.infoName.textContent = state.fileName;
+    els.infoPages.textContent = `${state.pageCount.toLocaleString('vi-VN')} trang`;
+    els.infoFieldCount.textContent = `${state.fields.length.toLocaleString('vi-VN')} ô`;
+    els.infoSize.textContent = formatBytes(state.fileSize);
+  }
+
+  // Đọc danh sách các trường form trong PDF bằng pdf-lib
+  async function inspectPdfForm(bytes) {
+    const { PDFDocument, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown } = PDFLib;
+    const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: false });
+    const pageCount = pdfDoc.getPageCount();
+    const form = pdfDoc.getForm();
+    const rawFields = form.getFields();
+
+    const parsed = rawFields.map((field, idx) => {
+      const name = field.getName() || `truong_${idx + 1}`;
+      if (field instanceof PDFTextField) {
+        return {
+          id: `f_${idx}`,
+          name,
+          kind: 'text',
+          value: field.getText() || '',
+          checked: false,
+          options: []
+        };
+      }
+      if (field instanceof PDFCheckBox) {
+        return {
+          id: `f_${idx}`,
+          name,
+          kind: 'checkbox',
+          value: '',
+          checked: field.isChecked(),
+          options: []
+        };
+      }
+      if (field instanceof PDFRadioGroup) {
+        const opts = field.getOptions() || [];
+        const selected = field.getSelected() || (opts[0] || '');
+        return {
+          id: `f_${idx}`,
+          name,
+          kind: 'radio',
+          value: selected,
+          checked: false,
+          options: opts
+        };
+      }
+      if (field instanceof PDFDropdown) {
+        const opts = field.getOptions() || [];
+        const selectedArr = field.getSelected() || [];
+        const selected = selectedArr[0] || (opts[0] || '');
+        return {
+          id: `f_${idx}`,
+          name,
+          kind: 'dropdown',
+          value: selected,
+          checked: false,
+          options: opts
+        };
+      }
+      return {
+        id: `f_${idx}`,
+        name,
+        kind: 'text',
+        value: '',
+        checked: false,
+        options: []
+      };
+    });
+
+    return { pageCount, parsed };
+  }
+
+  function renderFieldsForm() {
+    els.fieldsContainer.innerHTML = '';
+    updateMetaSummary();
+
+    if (!state.fields.length) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'rounded-xl border border-neutral bg-slate-50 p-4 text-sm text-slate-600';
+      emptyBox.textContent = 'Không tìm thấy ô biểu mẫu tương tác (AcroForm) trong file PDF này. Bạn vẫn có thể tải file PDF gốc hoặc chọn một biểu mẫu PDF khác có trường nhập liệu.';
+      els.fieldsContainer.appendChild(emptyBox);
+      return;
+    }
+
+    state.fields.forEach((f, idx) => {
+      const card = document.createElement('div');
+      card.className = 'rounded-xl border border-neutral bg-slate-50/70 p-3.5';
+
+      if (f.kind === 'checkbox') {
+        const label = document.createElement('label');
+        label.className = 'flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = f.id;
+        cb.checked = Boolean(f.checked);
+        cb.className = 'h-4 w-4 rounded border-neutral accent-amber-400';
+        cb.addEventListener('change', (e) => {
+          state.fields[idx].checked = e.target.checked;
+        });
+
+        const span = document.createElement('span');
+        span.textContent = f.name;
+        label.appendChild(cb);
+        label.appendChild(span);
+        card.appendChild(label);
+      } else if (f.kind === 'dropdown' || f.kind === 'radio') {
+        const lbl = document.createElement('label');
+        lbl.htmlFor = f.id;
+        lbl.className = 'mb-1.5 block text-sm font-medium text-ink';
+        lbl.textContent = f.name;
+
+        const sel = document.createElement('select');
+        sel.id = f.id;
+        sel.className = 'w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60';
+        (f.options || []).forEach((optVal) => {
+          const optionEl = document.createElement('option');
+          optionEl.value = optVal;
+          optionEl.textContent = optVal;
+          if (optVal === f.value) optionEl.selected = true;
+          sel.appendChild(optionEl);
+        });
+        sel.addEventListener('change', (e) => {
+          state.fields[idx].value = e.target.value;
+        });
+
+        card.appendChild(lbl);
+        card.appendChild(sel);
+      } else {
+        const lbl = document.createElement('label');
+        lbl.htmlFor = f.id;
+        lbl.className = 'mb-1.5 block text-sm font-medium text-ink';
+        lbl.textContent = f.name;
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = f.id;
+        inp.value = f.value || '';
+        inp.placeholder = `Nhập nội dung cho "${f.name}"...`;
+        inp.className = 'w-full rounded-xl border border-neutral bg-white p-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/60';
+        inp.addEventListener('input', (e) => {
+          state.fields[idx].value = e.target.value;
+        });
+
+        card.appendChild(lbl);
+        card.appendChild(inp);
+      }
+
+      els.fieldsContainer.appendChild(card);
+    });
+  }
+
+  // Tạo biểu mẫu PDF mẫu có sẵn các ô text field, checkbox và dropdown để thử ngay
+  async function createSampleFormPdf() {
+    if (typeof PDFLib === 'undefined') return null;
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([595.28, 841.89]);
+
+    page.drawText('BIEU MAU DANG KY THONG TIN MAU', {
+      x: 50, y: 785, size: 16, font: fontBold, color: rgb(0.06, 0.09, 0.16)
+    });
+
+    const form = doc.getForm();
+
+    const drawRow = (labelText, yPos, fieldName, defaultVal) => {
+      page.drawText(labelText, { x: 50, y: yPos + 5, size: 11, font: fontReg, color: rgb(0.15, 0.2, 0.28) });
+      const tf = form.createTextField(fieldName);
+      tf.setText(defaultVal);
+      tf.addToPage(page, {
+        x: 210,
+        y: yPos,
+        width: 320,
+        height: 24,
+        borderColor: rgb(0.75, 0.8, 0.85),
+        backgroundColor: rgb(0.99, 0.99, 1)
+      });
+    };
+
+    drawRow('Ho va ten:', 720, 'Ho va ten', 'Nguyen Van A');
+    drawRow('So dien thoai:', 675, 'So dien thoai', '0901 234 567');
+    drawRow('Email lien he:', 630, 'Email lien he', 'nguyenvana@example.com');
+    drawRow('Don vi / Cong ty:', 585, 'Don vi / Cong ty', 'Golden Bee');
+
+    page.drawText('Hinh thuc:', { x: 50, y: 540, size: 11, font: fontReg, color: rgb(0.15, 0.2, 0.28) });
+    const dd = form.createDropdown('Hinh thuc');
+    dd.addOptions(['Truc tiep', 'Truc tuyen', 'Ket hop']);
+    dd.select('Truc tuyen');
+    dd.addToPage(page, {
+      x: 210,
+      y: 535,
+      width: 200,
+      height: 24,
+      borderColor: rgb(0.75, 0.8, 0.85)
+    });
+
+    const cb = form.createCheckBox('Xac nhan thong tin chinh xac');
+    cb.check();
+    cb.addToPage(page, {
+      x: 50,
+      y: 485,
+      width: 18,
+      height: 18,
+      borderColor: rgb(0.2, 0.25, 0.33)
+    });
+    page.drawText('Xac nhan thong tin chinh xac', {
+      x: 78, y: 489, size: 11, font: fontReg, color: rgb(0.15, 0.2, 0.28)
+    });
+
+    const bytes = await doc.save();
+    return {
+      bytes,
+      name: 'bieu-mau-dang-ky-mau.pdf',
+      size: bytes.byteLength
+    };
+  }
+
+  async function loadFormPdf(file) {
+    showError('');
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      showError(`"${file.name}" không phải file PDF hợp lệ.`);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showError(`"${file.name}" vượt quá giới hạn 50MB (${formatBytes(file.size)}).`);
+      return;
+    }
+    if (typeof PDFLib === 'undefined') {
+      showError('Thư viện xử lý PDF chưa tải xong. Vui lòng thử lại.');
+      return;
+    }
+
+    try {
+      const buf = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      const { pageCount, parsed } = await inspectPdfForm(uint8);
+
+      state.pdfBytes = uint8;
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.pageCount = pageCount;
+      state.fields = parsed;
+
+      renderFieldsForm();
+      showStatus(`Đã tải "${file.name}" (${pageCount} trang, tìm thấy ${parsed.length} ô biểu mẫu).`);
+    } catch (err) {
+      showError(`Không thể đọc biểu mẫu PDF "${file.name}". File có thể bị hỏng hoặc khoá mật khẩu.`);
+    }
+  }
+
+  async function handleSaveFilledPdf() {
+    showError('');
+    if (!state.pdfBytes) {
+      showError('Chưa có file biểu mẫu PDF để lưu.');
+      return;
+    }
+    if (typeof PDFLib === 'undefined') {
+      showError('Thư viện pdf-lib chưa tải xong.');
+      return;
+    }
+
+    const { PDFDocument, StandardFonts, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown } = PDFLib;
+    els.savePdfBtn.disabled = true;
+    els.progressWrap.classList.remove('hidden');
+    els.progressLabel.textContent = 'Đang ghi nội dung vào các ô biểu mẫu...';
+    els.progressPct.textContent = '35%';
+    els.progressBar.style.width = '35%';
+
+    try {
+      const pdfDoc = await PDFDocument.load(state.pdfBytes);
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const form = pdfDoc.getForm();
+
+      for (let i = 0; i < state.fields.length; i++) {
+        const item = state.fields[i];
+        try {
+          const pdfField = form.getField(item.name);
+          if (item.kind === 'checkbox' && pdfField instanceof PDFCheckBox) {
+            if (item.checked) pdfField.check();
+            else pdfField.uncheck();
+          } else if (item.kind === 'dropdown' && pdfField instanceof PDFDropdown) {
+            if (item.value) pdfField.select(item.value);
+          } else if (item.kind === 'radio' && pdfField instanceof PDFRadioGroup) {
+            if (item.value) pdfField.select(item.value);
+          } else if (item.kind === 'text' && pdfField instanceof PDFTextField) {
+            pdfField.setText(toAsciiPdfValue(item.value || ''));
+          }
+        } catch (fieldErr) {
+          // Bỏ qua nếu trường đặc thù không hỗ trợ ghi trực tiếp
+        }
+      }
+
+      els.progressLabel.textContent = 'Đang cập nhật giao diện trường form...';
+      els.progressPct.textContent = '70%';
+      els.progressBar.style.width = '70%';
+
+      try {
+        form.updateFieldAppearances(font);
+      } catch (appErr) {
+        // Một số trường form phức tạp có thể bỏ qua bước cập nhật appearance
+      }
+
+      if (els.flattenForm.checked) {
+        try {
+          form.flatten();
+        } catch (flatErr) {
+          // Tiếp tục xuất file nếu không thể flatten một số trường
+        }
+      }
+
+      els.progressLabel.textContent = 'Đang xuất file PDF đã điền...';
+      els.progressPct.textContent = '90%';
+      els.progressBar.style.width = '90%';
+
+      const outBytes = await pdfDoc.save();
+      const baseName = state.fileName.replace(/\.pdf$/i, '');
+      const outName = `${baseName}-da-dien.pdf`;
+
+      els.progressPct.textContent = '100%';
+      els.progressBar.style.width = '100%';
+
+      gbDownload(outBytes, outName, 'application/pdf');
+      showStatus(`Đã lưu và tải về "${outName}" (${formatBytes(outBytes.byteLength)}).`);
+    } catch (err) {
+      showError('Có lỗi khi ghi dữ liệu vào biểu mẫu PDF. File có thể bị khoá hoặc không tương thích.');
+    } finally {
+      els.savePdfBtn.disabled = false;
+      setTimeout(() => {
+        els.progressWrap.classList.add('hidden');
+        els.progressBar.style.width = '0%';
+      }, 1200);
+    }
+  }
+
+  // --- GẮN SỰ KIỆN ---
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      loadFormPdf(e.target.files[0]);
+    }
+  });
+
+  els.sampleBtn.addEventListener('click', async () => {
+    showError('');
+    const sample = await createSampleFormPdf();
+    if (!sample) return;
+    const { pageCount, parsed } = await inspectPdfForm(sample.bytes);
+    state.pdfBytes = sample.bytes;
+    state.fileName = sample.name;
+    state.fileSize = sample.size;
+    state.pageCount = pageCount;
+    state.fields = parsed;
+    renderFieldsForm();
+    showStatus('Đã nạp lại biểu mẫu PDF mẫu.');
+  });
+
+  ['dragenter', 'dragover'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-neutral', 'bg-slate-50/60');
+      els.dropzone.classList.add('border-primary', 'bg-primary-soft');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((ev) => {
+    els.dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropzone.classList.remove('border-primary', 'bg-primary-soft');
+      els.dropzone.classList.add('border-neutral', 'bg-slate-50/60');
+    });
+  });
+
+  els.dropzone.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      loadFormPdf(e.dataTransfer.files[0]);
+    }
+  });
+
+  els.clearFieldsBtn.addEventListener('click', () => {
+    state.fields = state.fields.map((f) => ({
+      ...f,
+      value: f.kind === 'dropdown' || f.kind === 'radio' ? (f.options[0] || '') : '',
+      checked: false
+    }));
+    renderFieldsForm();
+    showStatus('Đã xoá trắng nội dung các ô biểu mẫu.');
+  });
+
+  els.savePdfBtn.addEventListener('click', handleSaveFilledPdf);
+
+  // Khởi tạo biểu mẫu PDF mẫu ngay khi mở
+  (async function init() {
+    const sample = await createSampleFormPdf();
+    if (sample) {
+      const { pageCount, parsed } = await inspectPdfForm(sample.bytes);
+      state.pdfBytes = sample.bytes;
+      state.fileName = sample.name;
+      state.fileSize = sample.size;
+      state.pageCount = pageCount;
+      state.fields = parsed;
+    }
+    renderFieldsForm();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/tao-css-flexbox.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo CSS Flexbox - Chọn thuộc tính Flexbox và xem kết quả</title>
+<meta name="description" content="Tạo và tùy chỉnh các thuộc tính CSS Flexbox trực tuyến, xem trực tiếp kết quả trên khung xem thử, dễ dàng xuất mã CSS flexbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  #flex-container {
+    display: flex;
+    border: 1px solid var(--color-neutral);
+    border-radius: 12px;
+    height: 180px;
+    padding: 12px;
+    margin-top: 1rem;
+    overflow: auto;
+    background-color: var(--color-primary-soft);
+  }
+  .flex-item {
+    background-color: var(--color-primary);
+    color: white;
+    font-weight: 700;
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 4px;
+    text-align: center;
+    min-width: 60px;
+    user-select: none;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-6xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Tạo CSS Flexbox - Chọn thuộc tính và xem kết quả</h2>
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl">
+    <div>
+      <label for="flex-direction" class="block font-semibold mb-1">flex-direction</label>
+      <select id="flex-direction" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        <option value="row" selected>row</option>
+        <option value="row-reverse">row-reverse</option>
+        <option value="column">column</option>
+        <option value="column-reverse">column-reverse</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="flex-wrap" class="block font-semibold mb-1">flex-wrap</label>
+      <select id="flex-wrap" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        <option value="nowrap" selected>nowrap</option>
+        <option value="wrap">wrap</option>
+        <option value="wrap-reverse">wrap-reverse</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="justify-content" class="block font-semibold mb-1">justify-content</label>
+      <select id="justify-content" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        <option value="flex-start" selected>flex-start</option>
+        <option value="flex-end">flex-end</option>
+        <option value="center">center</option>
+        <option value="space-between">space-between</option>
+        <option value="space-around">space-around</option>
+        <option value="space-evenly">space-evenly</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="align-items" class="block font-semibold mb-1">align-items</label>
+      <select id="align-items" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        <option value="stretch" selected>stretch</option>
+        <option value="flex-start">flex-start</option>
+        <option value="flex-end">flex-end</option>
+        <option value="center">center</option>
+        <option value="baseline">baseline</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="align-content" class="block font-semibold mb-1">align-content</label>
+      <select id="align-content" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60">
+        <option value="stretch" selected>stretch</option>
+        <option value="flex-start">flex-start</option>
+        <option value="flex-end">flex-end</option>
+        <option value="center">center</option>
+        <option value="space-between">space-between</option>
+        <option value="space-around">space-around</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
+    <h3 class="font-semibold mt-6 mb-3">Xem trước vùng chứa Flexbox</h3>
+    <div id="flex-container">
+      <div class="flex-item">1</div>
+      <div class="flex-item">2</div>
+      <div class="flex-item">3</div>
+      <div class="flex-item">4</div>
+      <div class="flex-item">5</div>
+    </div>
+  </section>
+
+  <section class="mt-6 max-w-4xl">
+    <h3 class="font-semibold mb-2">Mã CSS Flexbox</h3>
+    <pre id="css-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:140px;"></pre>
+    <button type="button" id="btn-copy" class="mt-4 min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép mã CSS flexbox">Sao chép CSS</button>
+  </section>
+</main>
+
+<script>
+  const flexContainer = document.getElementById('flex-container');
+  const cssOutput = document.getElementById('css-output');
+  const btnCopy = document.getElementById('btn-copy');
+
+  const flexDirection = document.getElementById('flex-direction');
+  const flexWrap = document.getElementById('flex-wrap');
+  const justifyContent = document.getElementById('justify-content');
+  const alignItems = document.getElementById('align-items');
+  const alignContent = document.getElementById('align-content');
+
+  function updateFlexbox() {
+    const fd = flexDirection.value;
+    const fw = flexWrap.value;
+    const jc = justifyContent.value;
+    const ai = alignItems.value;
+    const ac = alignContent.value;
+
+    flexContainer.style.flexDirection = fd;
+    flexContainer.style.flexWrap = fw;
+    flexContainer.style.justifyContent = jc;
+    flexContainer.style.alignItems = ai;
+    flexContainer.style.alignContent = ac;
+
+    const cssText = `display: flex;
+flex-direction: ${fd};
+flex-wrap: ${fw};
+justify-content: ${jc};
+align-items: ${ai};
+align-content: ${ac};`;
+
+    cssOutput.textContent = cssText;
+  }
+
+  [flexDirection, flexWrap, justifyContent, alignItems, alignContent].forEach(sel => {
+    sel.addEventListener('change', updateFlexbox);
+  });
+
+  btnCopy.addEventListener('click', async () => {
+    const text = cssOutput.textContent.trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Đã sao chép mã CSS Flexbox vào clipboard.');
+    } catch {
+      alert('Không thể sao chép, vui lòng sao chép thủ công.');
+    }
+  });
+
+  window.addEventListener('load', updateFlexbox);
+</script>
+</body>
+</html>
