@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/chuyen-toml-sang-json.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ chuyển đổi TOML sang JSON</title>
+<meta name="description" content="Chuyển đổi nhanh dữ liệu cấu hình TOML sang dạng JSON dễ đọc và sử dụng, tiện lợi cho phát triển phần mềm." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<script src="https://cdn.jsdelivr.net/npm/@iarna/toml@2.2.5/parse.min.js"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  textarea, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+    font-family: monospace;
+    resize: vertical;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .result {
+    margin-top: 20px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 15px;
+    font-family: monospace;
+    font-size: 1rem;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow: auto;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-3xl mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ chuyển đổi TOML sang JSON</h1>
+  
+  <label for="toml-input" class="block font-semibold mb-2">Nhập dữ liệu TOML</label>
+  <textarea id="toml-input" rows="12" placeholder="[database]\nserver = \"192.168.1.1\"\nports = [ 8001, 8001, 8002 ]" aria-label="Nhập dữ liệu TOML"></textarea>
+  
+  <button id="btn-convert" aria-label="Chuyển đổi TOML sang JSON">Chuyển đổi</button>
+
+  <pre id="json-output" class="result" aria-live="polite" tabindex="0"></pre>
+</main>
+
+<script>
+  const tomlInput = document.getElementById('toml-input');
+  const btnConvert = document.getElementById('btn-convert');
+  const jsonOutput = document.getElementById('json-output');
+
+  btnConvert.addEventListener('click', () => {
+    const tomlStr = tomlInput.value.trim();
+    if (!tomlStr) {
+      jsonOutput.textContent = 'Vui lòng nhập dữ liệu TOML.';
+      return;
+    }
+    try {
+      const parsed = TOML.parse(tomlStr);
+      jsonOutput.textContent = JSON.stringify(parsed, null, 2);
+    } catch (e) {
+      jsonOutput.textContent = 'Lỗi khi phân tích TOML: ' + e.message;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/calculators/tinh-dia-chi-ip-subnet.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ tính địa chỉ IP Subnet - Network, Broadcast, dải IP, CIDR</title>
+<meta name="description" content="Tính nhanh Network, Broadcast, dải IP, và CIDR từ địa chỉ IP và subnet mask giúp quản lý mạng dễ dàng trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  input, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+    color: #000;
+  }
+  .result {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    font-family: monospace;
+    font-size: 1rem;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-md mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ tính địa chỉ IP Subnet</h1>
+  <label for="ip-input" class="block mb-2 font-semibold">Địa chỉ IP</label>
+  <input type="text" id="ip-input" placeholder="VD: 192.168.1.10" aria-label="Nhập địa chỉ IP" />
+
+  <label for="mask-input" class="block mb-2 font-semibold mt-4">Subnet Mask</label>
+  <input type="text" id="mask-input" placeholder="VD: 255.255.255.0" aria-label="Nhập subnet mask" />
+
+  <button id="btn-calculate" aria-label="Tính subnet">Tính</button>
+
+  <div id="result" class="result" aria-live="polite" tabindex="0"></div>
+</main>
+
+<script>
+  // Chuyển IP sang số nguyên
+  function ipToInt(ip) {
+    const parts = ip.trim().split('.');
+    if(parts.length !== 4) return null;
+    let num = 0;
+    for(let i=0; i<4; i++) {
+      const part = parseInt(parts[i]);
+      if(isNaN(part) || part < 0 || part > 255) return null;
+      num = (num << 8) + part;
+    }
+    return num >>> 0;
+  }
+
+  // Chuyển số nguyên thành IP
+  function intToIp(num) {
+    return [num>>>24, (num>>16)&255, (num>>8)&255, num&255].join('.');
+  }
+
+  // Tính số bit 1 trong subnet mask
+  function countMaskBits(maskInt) {
+    let count = 0;
+    for(let i=31; i>=0; i--) {
+      if((maskInt & (1 << i)) !== 0) count++;
+      else break;
+    }
+    return count;
+  }
+
+  document.getElementById('btn-calculate').addEventListener('click', () => {
+    const ipStr = document.getElementById('ip-input').value;
+    const maskStr = document.getElementById('mask-input').value;
+
+    const ipInt = ipToInt(ipStr);
+    const maskInt = ipToInt(maskStr);
+
+    if(ipInt === null) {
+      alert('Địa chỉ IP không hợp lệ.');
+      return;
+    }
+    if(maskInt === null) {
+      alert('Subnet Mask không hợp lệ.');
+      return;
+    }
+
+    // Tính network address
+    const networkInt = ipInt & maskInt;
+    // Tính broadcast address
+    const broadcastInt = networkInt | (~maskInt >>> 0);
+    // Tính dải IP (host) từ network+1 đến broadcast-1
+    const firstHostInt = networkInt + 1;
+    const lastHostInt = broadcastInt -1;
+    // CIDR prefix length
+    const cidr = countMaskBits(maskInt);
+
+    // Số host tối đa
+    const hostCount = (lastHostInt >= firstHostInt) ? (lastHostInt - firstHostInt + 1) : 0;
+
+    let resultText = `
+Địa chỉ IP:          ${ipStr}
+Subnet Mask:          ${maskStr}
+CIDR:                 /${cidr}
+
+Network Address:      ${intToIp(networkInt)}
+Broadcast Address:    ${intToIp(broadcastInt)}
+
+Dải IP khả dụng:
+  Từ:                 ${intToIp(firstHostInt)}
+  Đến:                ${intToIp(lastHostInt)}
+Số host khả dụng:     ${hostCount}
+    `;
+    document.getElementById('result').textContent = resultText.trim();
+  });
+</script>
+</body>
+</html>

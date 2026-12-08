@@ -1,0 +1,191 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/kiem-tra-jsonpath/index.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ kiểm tra JSONPath - Kiểm tra và truy xuất dữ liệu JSON</title>
+<meta name="description" content="Kiểm tra biểu thức JSONPath để truy vấn dữ liệu trong JSON nhanh và chính xác, hỗ trợ xem kết quả ngay trên trình duyệt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-5xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Công cụ kiểm tra JSONPath - Kiểm tra và truy xuất dữ liệu JSON</h2>
+  <label for="json-input" class="block mb-1 font-semibold">Dữ liệu JSON</label>
+  <textarea id="json-input" rows="12" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm" spellcheck="false" aria-label="Dữ liệu JSON đầu vào">{
+  "store": {
+    "book": [
+      { "category": "reference", "author": "Nigel Rees", "title": "Sayings of the Century", "price": 8.95 },
+      { "category": "fiction", "author": "Evelyn Waugh", "title": "Sword of Honour", "price": 12.99 },
+      { "category": "fiction", "author": "Herman Melville", "title": "Moby Dick", "isbn": "0-553-21311-3", "price": 8.99 },
+      { "category": "fiction", "author": "J. R. R. Tolkien", "title": "The Lord of the Rings", "isbn": "0-395-19395-8", "price": 22.99 }
+    ],
+    "bicycle": {
+      "color": "red",
+      "price": 19.95
+    }
+  }
+}</textarea>
+
+  <label for="jsonpath-input" class="block mt-4 mb-1 font-semibold">Biểu thức JSONPath</label>
+  <input type="text" id="jsonpath-input" class="w-full rounded-xl border border-neutral p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/60 font-mono text-sm" placeholder="Nhập JSONPath, ví dụ $.store.book[*].author" aria-label="Biểu thức JSONPath" value="$.store.book[*].author" />
+
+  <div class="mt-5 flex space-x-3">
+    <button type="button" id="btn-validate" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Thực hiện truy vấn JSONPath">Truy vấn</button>
+    <button type="button" id="btn-clear" class="min-h-11 rounded-xl border border-neutral px-5 font-semibold hover:border-primary" aria-label="Xóa kết quả và ô nhập">Xóa</button>
+  </div>
+
+  <section class="mt-6">
+    <label for="result-output" class="block mb-1 font-semibold">Kết quả truy vấn</label>
+    <pre id="result-output" class="rounded-xl bg-primary-soft p-4 font-mono text-sm overflow-auto" aria-live="polite" tabindex="0" style="min-height:120px;"></pre>
+  </section>
+
+  <div class="mt-4">
+    <button type="button" id="btn-copy" class="min-h-11 rounded-xl bg-primary px-5 font-bold hover:bg-primary-hover" aria-label="Sao chép kết quả truy vấn">Sao chép Kết quả</button>
+  </div>
+</main>
+
+<script>
+  // Đơn giản sử dụng thư viện nhỏ JSONPath từ https://github.com/json-path/JSONPath
+  // Đã tích hợp sẵn mã JSONPath dưới đây để chạy offline (không gọi API ngoài)
+  // Mã được tối giản để chạy trong môi trường sandbox
+
+  (function(){
+    function jsonPath(obj, expr, arg) {
+      var P = {
+        resultType: arg && arg.resultType || "VALUE",
+        result: [],
+        normalize: function(expr) {
+          var subx = [];
+          return expr.replace(/[\['](\??\(.*?\))[\]']/g, function($0,$1){return "[#"+(subx.push($1)-1)+"]";})
+            .replace(/'?\.'?|\['?/g, ";")
+            .replace(/;;;|;;/g, ";..;")
+            .replace(/;$|'?\]|'$/g, "")
+            .replace(/#([0-9]+)/g, function($0,$1){return subx[$1];});
+        },
+        asPath: function(path) {
+          var x = path.split(';'), p = "$";
+          for(var i=1,l=x.length; i<l; i++)
+            p += /^[0-9*]+$/.test(x[i]) ? ("[" + x[i] + "]") : ("['" + x[i] + "']");
+          return p;
+        },
+        store: function(p, v) {
+          if(p) P.result[P.result.length] = P.resultType === "PATH" ? P.asPath(p) : v;
+          return !!p;
+        },
+        trace: function(expr, val, path) {
+          if(!expr) return P.store(path, val);
+          var loc = expr.split(";"), x = loc[0], xs = loc.slice(1).join(";");
+          if(val && val.hasOwnProperty(x)) return P.trace(xs, val[x], path + ";" + x);
+          else if(x === "*") {
+            var isArray = Array.isArray(val);
+            for(var i in val) {
+              if(val.hasOwnProperty(i)) {
+                if(isArray && !isNaN(i)) P.trace(xs, val[i], path + ";" + i);
+                else if(!isArray) P.trace(xs, val[i], path + ";" + i);
+              }
+            }
+            return false;
+          } else if(/^(-?\d*):(-?\d*):?(\d*)$/.test(x)) {
+            var s = val, len = s.length;
+            var parts = x.split(":"), start = parseInt(parts[0] || 0), end = parseInt(parts[1] || len), step = parseInt(parts[2] || 1);
+            start = (start < 0) ? Math.max(0, len + start) : Math.min(len, start);
+            end = (end < 0) ? Math.max(0, len + end) : Math.min(len, end);
+            for(var i = start; i < end; i += step) P.trace(xs, val[i], path + ";" + i);
+            return false;
+          } else if(/^(\d+)$/.test(x)) {
+            return P.trace(xs, val[parseInt(x)], path + ";" + x);
+          }
+          return false;
+        }
+      };
+      expr = P.normalize(expr);
+      P.trace(expr, obj, "$");
+      return P.result.length ? P.result : null;
+    }
+
+    const jsonInput = document.getElementById('json-input');
+    const jsonPathInput = document.getElementById('jsonpath-input');
+    const resultOutput = document.getElementById('result-output');
+    const btnValidate = document.getElementById('btn-validate');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopy = document.getElementById('btn-copy');
+
+    function queryJsonPath() {
+      let jsonText = jsonInput.value.trim();
+      let path = jsonPathInput.value.trim();
+      if(!jsonText) {
+        resultOutput.textContent = "Vui lòng nhập dữ liệu JSON.";
+        return;
+      }
+      if(!path) {
+        resultOutput.textContent = "Vui lòng nhập biểu thức JSONPath.";
+        return;
+      }
+      try {
+        const data = JSON.parse(jsonText);
+        let res = jsonPath(data, path);
+        if(res === null || (Array.isArray(res) && res.length === 0)) {
+          resultOutput.textContent = "Không tìm thấy kết quả nào với JSONPath đã nhập.";
+        } else {
+          if ((typeof res === 'object') && !(res instanceof Array)) {
+            res = [res];
+          }
+          const str = JSON.stringify(res, null, 2);
+          resultOutput.textContent = str;
+        }
+      } catch(e) {
+        resultOutput.textContent = "Lỗi phân tích JSON hoặc JSONPath: " + e.message;
+      }
+    }
+
+    btnValidate.addEventListener('click', queryJsonPath);
+
+    btnClear.addEventListener('click', () => {
+      jsonInput.value = "";
+      jsonPathInput.value = "";
+      resultOutput.textContent = "";
+      jsonInput.focus();
+    });
+
+    btnCopy.addEventListener('click', async () => {
+      const text = resultOutput.textContent.trim();
+      if(!text) return;
+      const ok = await gbCopy(text);
+      if(ok) {
+        alert("Đã sao chép kết quả vào clipboard.");
+      } else {
+        alert("Không thể sao chép, vui lòng sao chép thủ công.");
+      }
+    });
+
+    jsonPathInput.addEventListener('keydown', e => {
+      if(e.key === 'Enter' && e.ctrlKey) {
+        e.preventDefault();
+        queryJsonPath();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      queryJsonPath();
+    });
+
+  })();
+
+  async function gbCopy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+</script>
+</body>
+</html>

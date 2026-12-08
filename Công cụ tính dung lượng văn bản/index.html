@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/text-tools/tinh-dung-luong-van-ban.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ tính dung lượng văn bản - Đo kích thước chuỗi Byte, KB, MB</title>
+<meta name="description" content="Tính nhanh dung lượng văn bản theo Byte, KB, MB giúp bạn quản lý dữ liệu văn bản hiệu quả trên trình duyệt mà không cần phần mềm.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e; --color-primary-hover: #e8b008; --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406; --color-ink: #0f172a; --color-neutral: #e5e7eb;
+  }
+  textarea {
+    font-family: monospace;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 8px;
+    width: 100%;
+    min-height: 120px;
+    margin-bottom: 1rem;
+  }
+  .result-box {
+    background: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 16px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="mx-auto max-w-3xl p-4 sm:p-6">
+  <h2 class="font-semibold text-xl mb-4">Công cụ tính dung lượng văn bản</h2>
+  <label for="text-input" class="block font-semibold mb-2">Nhập văn bản cần tính dung lượng</label>
+  <textarea id="text-input" aria-label="Ô nhập văn bản"></textarea>
+  <div class="result-box" aria-live="polite" id="result">
+    Dung lượng văn bản sẽ hiển thị ở đây.
+  </div>
+</main>
+
+<script>
+  const textInput = document.getElementById('text-input');
+  const result = document.getElementById('result');
+
+  // Tính dung lượng text theo byte (UTF-8)
+  function byteLength(str) {
+    // Blob tính đúng số byte UTF-8
+    return new Blob([str]).size;
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " Byte";
+    else if (bytes < 1024*1024) return (bytes / 1024).toFixed(2) + " KB";
+    else return (bytes / (1024*1024)).toFixed(2) + " MB";
+  }
+
+  function updateResult() {
+    const text = textInput.value || "";
+    const bytes = byteLength(text);
+    result.textContent = `Dung lượng văn bản: ${formatBytes(bytes)} (${bytes} bytes)`;
+  }
+
+  textInput.addEventListener('input', updateResult);
+  window.addEventListener('load', updateResult);
+</script>
+</body>
+</html>

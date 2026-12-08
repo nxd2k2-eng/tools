@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/chuyen-curl-sang-fetch.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ chuyển đổi cURL sang Fetch JavaScript</title>
+<meta name="description" content="Chuyển đổi lệnh cURL nhanh chóng sang mã JavaScript Fetch API, giúp bạn dễ dàng sử dụng trong các ứng dụng web." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  textarea, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+    font-family: monospace;
+    resize: vertical;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .result {
+    margin-top: 20px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 15px;
+    font-family: monospace;
+    font-size: 1rem;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow: auto;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-3xl mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ chuyển đổi cURL sang Fetch</h1>
+  
+  <label for="curl-input" class="block font-semibold mb-2">Nhập lệnh cURL</label>
+  <textarea id="curl-input" rows="12" placeholder="Dán lệnh cURL tại đây..." aria-label="Nhập lệnh cURL"></textarea>
+  
+  <button id="btn-convert" aria-label="Chuyển đổi cURL sang Fetch">Chuyển đổi</button>
+  
+  <pre id="fetch-output" class="result" aria-live="polite" tabindex="0"></pre>
+</main>
+
+<script>
+  const curlInput = document.getElementById('curl-input');
+  const btnConvert = document.getElementById('btn-convert');
+  const fetchOutput = document.getElementById('fetch-output');
+
+  // Hàm đơn giản chuyển lệnh cURL cơ bản sang fetch
+  function curlToFetch(curl) {
+    // Tách từng dòng theo backslash nối dòng
+    let lines = curl.split(/\\\n?/).map(line => line.trim()).filter(line => line);
+    if (!lines.length) return 'Vui lòng nhập lệnh cURL hợp lệ.';
+    // Bỏ phần curl đầu tiên
+    if(lines[0].startsWith('curl')) {
+      lines[0] = lines[0].slice(4).trim();
+    }
+
+    let url = '';
+    let method = 'GET';
+    let headers = {};
+    let body = null;
+
+    const headerRegex = /^-H\s+['"]?([^:'"]+):\s*(.+?)['"]?$/i;
+    const dataRegex = /^--data-raw\s+['"]?(.+?)['"]?$/i;
+    const dataSingleRegex = /^-d\s+['"]?(.+?)['"]?$/i;
+    const requestRegex = /^-X\s+(\w+)/i;
+    const urlRegex = /https?:\/\/[^\s'"]+/i;
+
+    for(const line of lines) {
+      if(urlRegex.test(line)) {
+        url = line.match(urlRegex)[0];
+      } else if(requestRegex.test(line)) {
+        method = line.match(requestRegex)[1].toUpperCase();
+      } else if(headerRegex.test(line)) {
+        const match = line.match(headerRegex);
+        headers[match[1]] = match[2];
+      } else if(dataRegex.test(line)) {
+        body = line.match(dataRegex)[1];
+        method = method === 'GET' ? 'POST' : method;
+      } else if(dataSingleRegex.test(line)) {
+        body = line.match(dataSingleRegex)[1];
+        method = method === 'GET' ? 'POST' : method;
+      }
+    }
+
+    let fetchStr = `fetch("${url}", {\n`;
+    fetchStr += `  method: "${method}",\n`;
+
+    if(Object.keys(headers).length) {
+      fetchStr += `  headers: ${JSON.stringify(headers, null, 2)},\n`;
+    }
+    if(body !== null) {
+      // Kiểm tra nếu body JSON, cố format đẹp
+      try {
+        const parsed = JSON.parse(body);
+        fetchStr += `  body: JSON.stringify(${JSON.stringify(parsed, null, 2)})\n`;
+      } catch {
+        fetchStr += `  body: \`${body}\`\n`;
+      }
+    }
+    fetchStr += `});`;
+
+    return fetchStr;
+  }
+
+  btnConvert.addEventListener('click', () => {
+    const curl = curlInput.value.trim();
+    const fetchCode = curlToFetch(curl);
+    fetchOutput.textContent = fetchCode;
+  });
+</script>
+</body>
+</html>

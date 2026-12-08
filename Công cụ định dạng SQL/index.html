@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/dinh-dang-sql.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ định dạng SQL - Format câu lệnh SQL</title>
+<meta name="description" content="Định dạng câu lệnh SQL trực tuyến giúp bạn tái cấu trúc mã SQL dễ đọc, dễ quản lý và chuẩn hóa nhanh chóng." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  textarea, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+    font-family: monospace;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .result {
+    margin-top: 20px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 15px;
+    font-family: monospace;
+    font-size: 1rem;
+    color: var(--color-ink);
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow: auto;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-3xl mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ định dạng SQL</h1>
+  <label for="sql-input" class="block font-semibold mb-2">Nhập câu lệnh SQL cần định dạng</label>
+  <textarea id="sql-input" aria-label="Nhập câu lệnh SQL"></textarea>
+  <button id="btn-format" aria-label="Định dạng câu lệnh SQL">Định dạng</button>
+  <pre id="result" class="result" aria-live="polite" tabindex="0"></pre>
+</main>
+
+<script>
+  // Đơn giản hoá việc định dạng SQL bằng cách thêm newline trước các từ khóa
+  // Cách này không chuẩn 100% nhưng dễ hiểu và không cần thư viện phụ
+  function formatSQL(sql) {
+    const keywords = ["SELECT", "FROM", "WHERE", "JOIN", "INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET", "INSERT INTO", "VALUES", "UPDATE", "SET", "DELETE"];
+    let formatted = sql;
+
+    keywords.forEach(k => {
+      const regex = new RegExp("\\b" + k + "\\b", "gi");
+      formatted = formatted.replace(regex, "\n" + k.toUpperCase());
+    });
+
+    // Bỏ các newline thừa ở đầu
+    formatted = formatted.trim();
+
+    // Thêm thụt lề các dòng còn lại
+    let lines = formatted.split("\n");
+    lines = lines.map(line => {
+      if(keywords.some(k => line.trim().toUpperCase().startsWith(k))) {
+        return line.trim();
+      } else {
+        return "  " + line.trim();
+      }
+    });
+
+    return lines.join("\n");
+  }
+
+  const btnFormat = document.getElementById('btn-format');
+  const sqlInput = document.getElementById('sql-input');
+  const result = document.getElementById('result');
+
+  btnFormat.addEventListener('click', () => {
+    const sql = sqlInput.value.trim();
+    if(!sql) {
+      result.textContent = "Vui lòng nhập câu lệnh SQL.";
+      return;
+    }
+    try {
+      const formatted = formatSQL(sql);
+      result.textContent = formatted;
+    } catch(e) {
+      result.textContent = "Lỗi khi định dạng SQL: " + e.message;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/tinh-do-uu-tien-css.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ tính độ ưu tiên CSS - Tính điểm ưu tiên selector CSS</title>
+<meta name="description" content="Tính nhanh độ ưu tiên (specificity) của các selector CSS giúp bạn hiểu và debug style trên trình duyệt dễ dàng." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  textarea, input, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .result {
+    margin-top: 20px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 15px;
+    font-family: monospace;
+    font-size: 1.1rem;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-md mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ tính độ ưu tiên CSS (Specificity)</h1>
+  <label for="selector-input" class="block font-semibold mb-2">Nhập selector CSS</label>
+  <input type="text" id="selector-input" placeholder="Ví dụ: div#id.class[attr=value]" aria-label="Nhập selector CSS" />
+
+  <button id="btn-calc" aria-label="Tính độ ưu tiên CSS">Tính độ ưu tiên</button>
+
+  <div id="result" class="result" aria-live="polite" tabindex="0"></div>
+</main>
+
+<script>
+  const selectorInput = document.getElementById('selector-input');
+  const btnCalc = document.getElementById('btn-calc');
+  const resultDiv = document.getElementById('result');
+
+  function calculateSpecificity(selector) {
+    // Các thành phần:
+    // a = số id selectors (#id)
+    // b = số class selectors (.class), attribute selectors ([type="text"]), pseudo-classes (:hover)
+    // c = số element selectors (div, h1...) , pseudo-elements (::after)
+    // Cách tính theo chuẩn, bọc chọn
+
+    const idPattern = /#[\w-]+/g;  // id selectors
+    const classPattern = /\.[\w-]+/g; // class selectors
+    const attributePattern = /\[[^\]]+\]/g; // attribute selectors
+    const pseudoClassPattern = /:(?!:)[\w-]+(\(.*\))?/g; // pseudo-class (bỏ qua ::)
+    const elementPattern = /(^|[\s>+~])([a-zA-Z][\w-]*)/g; // element selectors
+    const pseudoElementPattern = /::[\w-]+/g; // pseudo-elements
+
+    let a = (selector.match(idPattern) || []).length;
+    let b = 0;
+    b += (selector.match(classPattern) || []).length;
+    b += (selector.match(attributePattern) || []).length;
+    b += (selector.match(pseudoClassPattern) || []).length;
+    let c = 0;
+    c += (selector.match(elementPattern) || []).length;
+    c += (selector.match(pseudoElementPattern) || []).length;
+
+    return [a, b, c];
+  }
+
+  btnCalc.addEventListener('click', () => {
+    const selector = selectorInput.value.trim();
+    if(!selector) {
+      resultDiv.textContent = 'Vui lòng nhập selector CSS.';
+      return;
+    }
+    try {
+      const [a,b,c] = calculateSpecificity(selector);
+      resultDiv.textContent = `Độ ưu tiên selector CSS:\nID selectors (a): ${a}\nClass/Attr/Pseudo-class (b): ${b}\nElement/Pseudo-element (c): ${c}\n\nCú pháp điểm số: (a,b,c)`;
+    } catch(e) {
+      resultDiv.textContent = 'Lỗi khi tính độ ưu tiên CSS: ' + e.message;
+    }
+  });
+</script>
+</body>
+</html>

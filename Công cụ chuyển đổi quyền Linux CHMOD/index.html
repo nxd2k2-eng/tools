@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/chuyen-doi-quyen-linux-chmod.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ chuyển đổi quyền Linux CHMOD - Số và ký hiệu</title>
+<meta name="description" content="Chuyển đổi nhanh quyền file Linux giữa dạng số và ký hiệu chmod trực tiếp trên trình duyệt, dễ sử dụng và chính xác.">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  input {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+  }
+  button {
+    border-radius: 12px;
+    background-color: var(--color-primary);
+    padding: 10px 15px;
+    font-weight: 700;
+    font-size: 16px;
+    width: 100%;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  .result {
+    margin-top: 20px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 1rem;
+    font-family: monospace;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-md mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ chuyển đổi quyền Linux CHMOD</h1>
+
+  <label for="input-num" class="mb-1 font-semibold block">Nhập quyền dạng số (vd: 755)</label>
+  <input type="text" id="input-num" aria-label="Nhập quyền dạng số" placeholder="Ví dụ: 755" maxlength="4" />
+
+  <label for="input-sym" class="mb-1 font-semibold block mt-4">Nhập quyền dạng ký hiệu (vd: rwxr-xr-x)</label>
+  <input type="text" id="input-sym" aria-label="Nhập quyền dạng ký hiệu" placeholder="Ví dụ: rwxr-xr-x" maxlength="10" />
+
+  <button id="btn-to-sym" aria-label="Chuyển số sang ký hiệu">Chuyển số sang ký hiệu</button>
+  <button id="btn-to-num" aria-label="Chuyển ký hiệu sang số" class="mt-3">Chuyển ký hiệu sang số</button>
+
+  <div id="result" class="result" aria-live="polite" tabindex="0"></div>
+</main>
+
+<script>
+  const inputNum = document.getElementById('input-num');
+  const inputSym = document.getElementById('input-sym');
+  const btnToSym = document.getElementById('btn-to-sym');
+  const btnToNum = document.getElementById('btn-to-num');
+  const result = document.getElementById('result');
+
+  function numToSym(numStr) {
+    if(!/^[0-7]{3,4}$/.test(numStr)) {
+      return 'Lỗi: Quyền số phải từ 3 đến 4 chữ số trong khoảng 0-7.';
+    }
+    // Nếu có 4 số (ví dụ 4755), sẽ bỏ chữ số đầu (special bit) ở đây.
+    const digits = numStr.length === 4 ? numStr.slice(1) : numStr;
+    const perms = {
+      0: '---',
+      1: '--x',
+      2: '-w-',
+      3: '-wx',
+      4: 'r--',
+      5: 'r-x',
+      6: 'rw-',
+      7: 'rwx'
+    };
+    return digits.split('').map(d => perms[parseInt(d)]).join('');
+  }
+
+  function symToNum(symStr) {
+    if(!/^[r-][w-][x-][r-][w-][x-][r-][w-][x-]$/.test(symStr)) {
+      return 'Lỗi: Chuỗi ký hiệu phải đủ 9 ký tự (r, w, x hoặc -). Ví dụ: rwxr-xr-x';
+    }
+    let num = '';
+    for(let i=0; i<9; i+=3) {
+      let val = 0;
+      if(symStr[i] === 'r') val += 4;
+      if(symStr[i+1] === 'w') val += 2;
+      if(symStr[i+2] === 'x') val += 1;
+      num += val.toString();
+    }
+    return num;
+  }
+
+  btnToSym.addEventListener('click', () => {
+    const input = inputNum.value.trim();
+    const res = numToSym(input);
+    result.textContent = res;
+    if(!res.startsWith('Lỗi')) {
+      inputSym.value = res;
+    }
+  });
+
+  btnToNum.addEventListener('click', () => {
+    const input = inputSym.value.trim();
+    const res = symToNum(input);
+    result.textContent = res;
+    if(!res.startsWith('Lỗi')) {
+      inputNum.value = res;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/gui-http-request.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Công cụ gửi HTTP Request - Gửi GET, POST, PUT, DELETE và xem phản hồi API</title>
+<meta name="description" content="Gửi các yêu cầu HTTP GET, POST, PUT, DELETE nhanh chóng và xem phản hồi API ngay trên trình duyệt, hỗ trợ chỉnh sửa body và headers." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #fdca1e;
+    --color-primary-hover: #e8b008;
+    --color-primary-soft: #fffbeb;
+    --color-primary-ink: #9c6406;
+    --color-ink: #0f172a;
+    --color-neutral: #e5e7eb;
+  }
+  input, select, textarea, button {
+    border-radius: 12px;
+    border: 1px solid var(--color-neutral);
+    padding: 10px 15px;
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+  }
+  button {
+    background-color: var(--color-primary);
+    font-weight: 700;
+    color: #000;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  button:hover {
+    background-color: var(--color-primary-hover);
+  }
+  label {
+    font-weight: 600;
+    margin-top: 12px;
+    display: block;
+  }
+  .response-box {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: var(--color-primary-soft);
+    border-radius: 12px;
+    font-family: monospace;
+    font-size: 1rem;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow: auto;
+  }
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-3xl mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ gửi HTTP Request</h1>
+
+  <label for="http-method">Chọn phương thức HTTP</label>
+  <select id="http-method" aria-label="Chọn phương thức HTTP">
+    <option value="GET">GET</option>
+    <option value="POST">POST</option>
+    <option value="PUT">PUT</option>
+    <option value="DELETE">DELETE</option>
+    <option value="PATCH">PATCH</option>
+  </select>
+
+  <label for="url-input">Nhập URL API</label>
+  <input type="url" id="url-input" placeholder="https://api.example.com/endpoint" aria-label="Nhập URL API" />
+
+  <label for="headers-input">Headers (JSON format, tùy chọn)</label>
+  <textarea id="headers-input" placeholder='{"Content-Type": "application/json"}' aria-label="Nhập headers JSON"></textarea>
+
+  <label for="body-input">Body (JSON format, cho POST/PUT/PATCH)</label>
+  <textarea id="body-input" placeholder='{"key": "value"}' aria-label="Nhập body JSON"></textarea>
+
+  <button id="btn-send" aria-label="Gửi HTTP Request">Gửi Request</button>
+
+  <section>
+    <h2 class="mt-6 font-semibold">Phản hồi API</h2>
+    <pre id="response-output" class="response-box" aria-live="polite" tabindex="0"></pre>
+  </section>
+</main>
+
+<script>
+  const btnSend = document.getElementById('btn-send');
+  const methodSelect = document.getElementById('http-method');
+  const urlInput = document.getElementById('url-input');
+  const headersInput = document.getElementById('headers-input');
+  const bodyInput = document.getElementById('body-input');
+  const responseOutput = document.getElementById('response-output');
+
+  btnSend.addEventListener('click', async () => {
+    responseOutput.textContent = "Đang gửi request...";
+    const url = urlInput.value.trim();
+    const method = methodSelect.value;
+    let headers = {};
+    let body = null;
+
+    if (!url) {
+      responseOutput.textContent = "Vui lòng nhập URL API.";
+      return;
+    }
+
+    try {
+      if (headersInput.value.trim()) {
+        headers = JSON.parse(headersInput.value.trim());
+      }
+    } catch {
+      responseOutput.textContent = "Header JSON không hợp lệ.";
+      return;
+    }
+
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+      if (bodyInput.value.trim()) {
+        try {
+          body = JSON.stringify(JSON.parse(bodyInput.value.trim()));
+          if (!headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+          }
+        } catch {
+          responseOutput.textContent = "Body JSON không hợp lệ.";
+          return;
+        }
+      }
+    }
+
+    try {
+      const resp = await fetch(url, {
+        method,
+        headers,
+        body
+      });
+
+      const contentType = resp.headers.get('content-type') || '';
+      let text;
+      if (contentType.includes('application/json')) {
+        const json = await resp.json();
+        text = JSON.stringify(json, null, 2);
+      } else {
+        text = await resp.text();
+      }
+
+      responseOutput.textContent = `HTTP ${resp.status} ${resp.statusText}\n\n` + text;
+    } catch (error) {
+      responseOutput.textContent = `Lỗi gửi request: ${error.message}`;
+    }
+  });
+</script>
+</body>
+</html>
