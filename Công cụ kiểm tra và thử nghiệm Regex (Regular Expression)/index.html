@@ -1,0 +1,185 @@
+<!doctype html>
+<!-- Vị trí file: wp-content/gb-tools/developer-tools/kiem-tra-thu-nghiem-regex.html -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ kiểm tra và thử nghiệm Regex (Regular Expression)</title>
+<meta name="description" content="Kiểm tra Regex hợp lệ, tìm và tô sáng đoạn khớp, hỗ trợ options: Global, Ignore Case, Multiline và mẫu regex sẵn có." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style type="text/tailwindcss">
+@theme {
+  --font-sans: Roboto, ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #fdca1e;
+  --color-primary-hover: #e8b008;
+  --color-primary-soft: #fffbeb;
+  --color-primary-ink: #9c6406;
+  --color-ink: #0f172a;
+  --color-neutral: #e5e7eb;
+}
+textarea, input, select, button {
+  border-radius: 12px;
+  border: 1px solid var(--color-neutral);
+  padding: 10px 15px;
+  font-size: 16px;
+  width: 100%;
+  outline: none;
+  font-family: monospace;
+  resize: vertical;
+}
+button {
+  background-color: var(--color-primary);
+  font-weight: 700;
+  color: #000;
+  cursor: pointer;
+  margin-top: 15px;
+}
+button:hover {
+  background-color: var(--color-primary-hover);
+}
+.result {
+  margin-top: 20px;
+  background-color: var(--color-primary-soft);
+  border-radius: 12px;
+  padding: 15px;
+  font-family: monospace;
+  font-size: 1rem;
+  white-space: pre-wrap;
+  max-height: 320px;
+  overflow: auto;
+}
+.highlight {
+  background-color: #ffed69;
+  color: #000;
+  font-weight: 700;
+}
+#text-output {
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 150px;
+  border-radius: 12px;
+  border: 1px solid var(--color-neutral);
+  padding: 12px;
+  background: white;
+  margin-top: 10px;
+  font-family: monospace;
+  font-size: 15px;
+  outline: none;
+}
+</style>
+</head>
+<body class="bg-white font-sans text-ink antialiased">
+<main class="max-w-3xl mx-auto p-6">
+  <h1 class="text-2xl font-bold mb-6">Công cụ kiểm tra và thử nghiệm Regex (Regular Expression)</h1>
+
+  <label for="regex-input" class="font-semibold mb-1 block">Nhập biểu thức Regex</label>
+  <input type="text" id="regex-input" placeholder="Ví dụ: ^[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$" aria-label="Nhập biểu thức regex" />
+
+  <div class="flex space-x-4 mt-3 max-w-md">
+    <label><input type="checkbox" id="flag-g" aria-label="Global"/> Global (g)</label>
+    <label><input type="checkbox" id="flag-i" aria-label="Ignore case"/> Ignore Case (i)</label>
+    <label><input type="checkbox" id="flag-m" aria-label="Multiline"/> Multiline (m)</label>
+  </div>
+
+  <label for="sample-text" class="font-semibold mb-1 mt-6 block">Nhập văn bản mẫu</label>
+  <textarea id="sample-text" rows="8" placeholder="Nhập văn bản để thử regex..." aria-label="Văn bản mẫu thử regex"></textarea>
+
+  <button id="btn-test" aria-label="Kiểm tra và thử nghiệm regex">Kiểm tra và thử nghiệm</button>
+
+  <section id="text-output" tabindex="0" aria-live="polite"></section>
+
+  <section class="mt-6">
+    <h2 class="font-semibold mb-2">Mẫu regex có sẵn</h2>
+    <select id="preset-regex" aria-label="Chọn mẫu regex có sẵn">
+      <option value="">-- Chọn mẫu regex --</option>
+      <option value="^[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$">Email</option>
+      <option value="^(0|\+84)[0-9]{9,10}$">Số điện thoại Việt Nam</option>
+      <option value="https?://[^\s/$.?#].[^\s]*">URL</option>
+      <option value="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$">Mật khẩu (ít nhất 8 ký tự, bao gồm chữ và số)</option>
+    </select>
+  </section>
+</main>
+
+<script>
+  const regexInput = document.getElementById('regex-input');
+  const flagG = document.getElementById('flag-g');
+  const flagI = document.getElementById('flag-i');
+  const flagM = document.getElementById('flag-m');
+  const sampleText = document.getElementById('sample-text');
+  const btnTest = document.getElementById('btn-test');
+  const textOutput = document.getElementById('text-output');
+  const presetRegex = document.getElementById('preset-regex');
+
+  presetRegex.addEventListener('change', () => {
+    if (presetRegex.value) {
+      regexInput.value = presetRegex.value;
+      sampleText.value = '';
+      textOutput.textContent = '';
+    }
+  });
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;")
+               .replace(/</g, "&lt;")
+               .replace(/>/g, "&gt;");
+  }
+
+  btnTest.addEventListener('click', () => {
+    const pattern = regexInput.value.trim();
+    if (!pattern) {
+      textOutput.textContent = 'Vui lòng nhập biểu thức Regex.';
+      return;
+    }
+    let flags = '';
+    if (flagG.checked) flags += 'g';
+    if (flagI.checked) flags += 'i';
+    if (flagM.checked) flags += 'm';
+
+    let regex;
+    try {
+      regex = new RegExp(pattern, flags);
+    } catch (e) {
+      textOutput.textContent = `Biểu thức Regex không hợp lệ:\n${e.message}`;
+      return;
+    }
+
+    const text = sampleText.value;
+    if (!text) {
+      textOutput.textContent = 'Vui lòng nhập văn bản để thử regex.';
+      return;
+    }
+
+    // Tìm và tô sáng các phần khớp
+    if(!flags.includes('g')) {
+      flags += 'g'; // phải có global để tìm hết khớp
+      regex = new RegExp(pattern, flags);
+    }
+
+    const escapedText = escapeHtml(text);
+
+    let resultHtml = '';
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(text)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      resultHtml += escapeHtml(text.slice(lastIndex, start));
+      resultHtml += `<span class="highlight">${escapeHtml(match[0])}</span>`;
+      lastIndex = end;
+
+      // Tránh vòng lặp vô tận khi rỗng hoặc zero-length match
+      if(match.index === regex.lastIndex) {
+        regex.lastIndex++;
+      }
+    }
+    resultHtml += escapeHtml(text.slice(lastIndex));
+
+    textOutput.innerHTML = resultHtml || 'Không tìm thấy kết quả khớp.';
+  });
+</script>
+</body>
+</html>
