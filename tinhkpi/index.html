@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tính điểm KPI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f5;color:#162f39;font:21px/1.55 Arial,sans-serif}main{max-width:1020px;margin:auto;padding:24px 16px}h1,h2,p{margin:0 0 12px}h1{font-size:36px}h2{font-size:26px}button,input{font:inherit;font-weight:bold;border:2px solid #758989;border-radius:10px;padding:11px;background:white;color:inherit;min-width:0}button{cursor:pointer}button:hover{background:#e3f1ec}button:focus-visible,input:focus{outline:4px solid #edaf31;outline-offset:1px}input{text-align:center;width:100%;font-size:24px}input.bad{background:#ffebea;border-color:#af2417}header,.actions,.modes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.modes button{flex:1}.main,[aria-pressed=true]{background:#006353;color:white;border-color:#006353}.main:hover,[aria-pressed=true]:hover{background:#004438}section,article{background:white;border:1px solid #cedfdd;border-radius:16px;padding:20px;margin:18px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:7px;text-align:center}th:first-child{width:15%}thead,tfoot{background:#dcefeb;color:#104c45}thead{position:sticky;top:0;z-index:1}thead th{background:#dcefeb}small{font-size:18px;display:block}tbody tr:nth-child(even){background:#f3f7f7}tfoot{font-weight:bold}.actions{margin-top:16px}.result{background:#103e41;color:white;border-radius:14px;display:flex;justify-content:space-around;text-align:center;gap:12px;padding:18px 6px}.result b{display:block;font-size:36px;color:#adffde}#notice{font-weight:bold;margin:12px 0 0}#steps p{padding:12px 0;border-bottom:1px solid #ccdcda;overflow-wrap:anywhere}#steps b{color:#005848}#count{width:110px}#summary{scroll-margin-top:12px}#base{font-size:19px}footer{padding-bottom:18px}button:disabled{opacity:.5;cursor:default}
+@media(max-width:700px){main{padding:14px 7px}body,button{font-size:18px}section,article{padding:12px 6px}td,th{padding:4px 2px}small{font-size:15px}input{padding:10px 0;font-size:20px}h1{font-size:30px}h2{font-size:22px}th:first-child{width:12%}th,td{font-size:16px}thead th:first-child{font-size:0}thead th:first-child:after{content:'STT';font-size:15px}.result b{font-size:27px}.actions button{flex:auto}button{padding:10px 6px}tfoot td{overflow-wrap:anywhere}}
+@media print{button,.modes,#help,#notice,footer{display:none}main,section,article{margin:0;padding:0;border:0}body,small,input{font-size:16px}input{border:none;padding:0}td,th{padding:2px}.result,.result b{color:black;background:white;font-size:21px}#steps p{margin:0;padding:4px;break-inside:avoid}thead{position:static}}
+</style>
+<main><header><h1>Tính điểm KPI</h1><div><button id="example">Xem ví dụ</button> <button id="clear">Làm lại</button></div></header>
+<div class="modes"><button id="each" aria-pressed="true">Nhập từng nhiệm vụ</button><button id="sum" aria-pressed="false">Nhập 4 tổng cột</button></div>
+<section><h2>1. Nhập điểm</h2>
+<p id="help"></p>
+<p id="quantity" hidden><label>Số nhiệm vụ <input id="count" value="9" inputmode="numeric"></label></p>
+<table><thead><tr><th>Nhiệm vụ</th><th>A<small>Số lượng</small></th><th>B<small>Chất lượng</small></th><th>C<small>Tiến độ</small></th><th>D<small>Trách nhiệm</small></th></tr></thead><tbody id="rows"></tbody><tfoot id="foot"><tr><th>Tổng</th><td></td><td></td><td></td><td></td></tr></tfoot></table>
+<div class="actions"><button id="add">+ Thêm dòng</button><button id="remove">− Bớt dòng cuối</button><button class="main" id="show">Xem kết quả ↓</button></div>
+<p id="notice" role="status"></p></section>
+<article id="summary"><h2>2. Kết quả</h2><div class="result" aria-live="polite"><div>KPI trung bình<b id="rate">—</b></div><div>Tổng điểm / 100<b id="score">—</b></div></div>
+<p id="base">Bảng này tính 30 điểm chung và tối đa 70 điểm KPI theo mẫu của cô Xuân.</p>
+<h2>3. Vì sao ra số điểm này?</h2><div id="steps">Nhập đủ điểm để xem từng phép tính.</div>
+<button id="print" hidden>In kết quả / Lưu PDF</button></article>
+<footer>Trang chạy ngoại tuyến. Hãy in hoặc lưu PDF trước khi đóng trang nếu cần giữ kết quả.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),letters='ABCD',names=['Số lượng','Chất lượng','Tiến độ','Trách nhiệm'];
+const f=(x,d=2)=>x.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}),v=x=>x.toLocaleString('vi-VN',{maximumFractionDigits:10,useGrouping:false});
+const empty=()=>['','','',''];let mode=0,sets=[Array.from({length:9},empty),[empty()]],valid=false;
+function render(){
+ $('each').setAttribute('aria-pressed',!mode);$('sum').setAttribute('aria-pressed',!!mode);
+ $('quantity').hidden=!mode;for(let id of ['add','remove','foot'])$(id).hidden=!!mode;
+ $('remove').disabled=sets[0].length===1;
+ $('rows').replaceChildren();
+ sets[mode].forEach((row,i)=>{
+ let tr=$('rows').insertRow();tr.insertCell().textContent=mode?'Tổng':i+1;
+ row.forEach((x,j)=>{let e=document.createElement('input');e.inputMode='decimal';e.value=x;e.setAttribute('aria-label',(mode?'Tổng':'Dòng '+(i+1))+' cột '+letters[j]+' '+names[j]);e.oninput=()=>{row[j]=e.value;calc()};e.onfocus=()=>e.select();tr.insertCell().append(e)})});
+ calc()
+}
+function calc(){
+ let n=mode?Number($('count').value):sets[0].length,ok=!mode||(/^\d+$/.test($('count').value)&&Number.isSafeInteger(n)&&n>0&&n<=1000000);
+ $('count').classList.toggle('bad',!ok);
+ let limit=mode?2*n:2;
+ $('help').textContent=mode?'Nhập số nhiệm vụ và tổng điểm đã cộng của mỗi cột.'+(ok?' Mỗi cột tối đa '+limit+' điểm.':''):'Nhập điểm quy đổi từ 0 đến 2 vào từng ô. Có thể gõ 1,5 hoặc 1.5. Nếu được 0 điểm, hãy nhập 0. Nếu ít hơn '+n+' nhiệm vụ, hãy bớt dòng cuối.';
+ let cols=[[],[],[],[]],missing=0,error='',inputs=[...$('rows').querySelectorAll('input')];
+ inputs.forEach((e,i)=>{let s=e.value.trim().replace(',','.'),x=Number(s),bad=s!==''&&(!/^\d+(\.\d+)?$/.test(s)||x<0||x>limit);
+ if(bad&&!error)error=e.getAttribute('aria-label')+' cần nhập số từ 0 đến '+limit+'.';
+ e.classList.toggle('bad',bad);if(!s)missing++;else if(!bad)cols[i%4].push(x)});
+ let sums=cols.map(a=>a.reduce((a,b)=>a+b,0));
+ sums.forEach((x,i)=>$('foot').rows[0].cells[i+1].textContent=cols[i].length===n?v(x):'—');
+ valid=ok&&!error&&!missing;
+ $('notice').style.color=error||!ok?'#a42916':'#16584d';
+ $('notice').textContent=!ok?'Số nhiệm vụ phải là số nguyên từ 1 đến 1.000.000.':error||(missing?'Còn '+missing+' ô chưa nhập.':'Đã nhập đủ điểm. Kết quả ở ngay bên dưới.');
+ $('print').hidden=!valid;
+ if(!valid){$('rate').textContent=$('score').textContent='—';$('steps').textContent='Nhập đủ điểm hợp lệ để xem từng phép tính.';return}
+ let total=sums.reduce((a,b)=>a+b,0),max=n*8,k=total/max,part=k*70;
+ $('rate').textContent=f(k*100)+'%';$('score').textContent=f(30+part);
+ $('steps').innerHTML='<p><b>Mỗi cột tối đa '+(n*2)+' điểm</b><br>'+n+' nhiệm vụ × 2 điểm = '+n*2+' điểm.</p>'+
+ cols.map((a,i)=>'<p><b>'+letters[i]+'. '+names[i]+'</b><br>'+(mode?'Tổng đã nhập là '+v(sums[i]):a.map(x=>v(x)).join(' + ')+' = '+v(sums[i]))+' điểm<br>'+v(sums[i])+' ÷ '+n*2+' × 100 ≈ '+f(sums[i]*100/(2*n))+'%</p>').join('')+
+ '<p><b>Cộng điểm của 4 cột</b><br>'+sums.map(x=>v(x)).join(' + ')+' = '+v(total)+' điểm trên tổng số '+max+' điểm ('+n*2+' × 4).</p>'+
+ '<p><b>Tính tỷ lệ KPI</b><br>'+v(total)+' ÷ '+max+' × 100 ≈ '+f(k*100)+'%</p>'+
+ '<p><b>Quy đổi sang thang 70 điểm</b><br>'+v(total)+' ÷ '+max+' × 70 ≈ '+f(part)+' điểm.</p>'+
+ '<p><b>Cộng thêm 30 điểm chung</b><br>30 + ('+v(total)+' ÷ '+max+' × 70) ≈ <b>'+f(30+part)+' điểm</b>.</p>Trang dùng số gốc để tính. Dấu ≈ nghĩa là kết quả hiển thị được làm tròn đến hai chữ số thập phân.'
+}
+$('count').oninput=calc;
+$('each').onclick=()=>{mode=0;render()};$('sum').onclick=()=>{mode=1;render()};
+$('add').onclick=()=>{sets[0].push(empty());render();$('rows').lastChild.querySelector('input').focus()};
+$('remove').onclick=()=>{if(sets[0].length>1&&(!sets[0].at(-1).some(Boolean)||confirm('Xóa điểm dòng cuối?'))){sets[0].pop();render()}};
+function reset(example){
+ if(sets[mode].flat().some(Boolean)&&!confirm('Thay toàn bộ điểm đang nhập trong chế độ này?'))return;
+ $('count').value=9;
+ sets[mode]=mode?[example?['16','14,2','14,1','14,1']:empty()]:Array.from({length:9},(_,i)=>example?({2:['1,5','0,9','0,9','0,9'],4:['1,5','0,7','0,7','0,7'],6:['1','0,6','0,5','0,5']}[i]||['2','2','2','2']):empty());render()
+}
+$('clear').onclick=()=>reset(false);$('example').onclick=()=>reset(true);
+$('show').onclick=()=>{if(valid)return $('summary').scrollIntoView();let e=document.querySelector('input.bad')||[...$('rows').querySelectorAll('input')].find(x=>!x.value.trim());alert($('notice').textContent);e.focus();e.scrollIntoView({block:'center'})};
+$('print').onclick=()=>window.print();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){let a=[...document.querySelectorAll('input')].filter(x=>x.offsetWidth),i=a.indexOf(e.target);if(a[i+1])a[i+1].focus();else $('show').click()}});
+render()
+</script></html>
